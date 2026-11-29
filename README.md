@@ -301,6 +301,27 @@ Scripts run in a separate thread and only change the model; the
 interface redraws changed elements in its own thread. Another
 interface (Qt, web) would reuse `core/` unchanged.
 
+### Go version (in progress)
+
+Grafuria is being ported to Go: one executable with the page inside,
+Lua scripts on gopher-lua. The Python version stays in the tag
+`v2.0-python`.
+
+```sh
+$ go run ./cmd/grafuria --web           # from the project folder
+$ go build -o grafuria-go ./cmd/grafuria
+```
+
+| Package | Role |
+| --- | --- |
+| `internal/graph` | graph model and JSON files |
+| `internal/script` | Lua scripts (gopher-lua), same API as before |
+| `internal/session` | loaded graph and script, play/pause/stop/speed, editing commands |
+| `internal/server` | HTTP and the WebSocket protocol |
+| `cmd/grafuria` | the program |
+
+The Go server passes the same conformance suite as the Python one.
+
 ### Tests
 
 ```sh

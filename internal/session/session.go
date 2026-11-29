@@ -1,0 +1,566 @@
+// Package session holds the state of one (local) Grafuria session: the
+// loaded graph and script, the running script and its controls (play,
+// pause, stop, speed), and the editing commands of the web protocol.
+//
+// Concurrency rules:
+//   - Commands (Handle) are serialized by mu.
+//   - While a script runs, only its goroutine touches the graph. Changes
+//     reach the outside through the graph listener, which records them
+//     with their new state (under updatesMu); TakeUpdates hands them out.
+//   - Pause, stop and speed are atomics, read by the script goroutine.
+package session
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/saulopz/grafuria/internal/graph"
+	"github.com/saulopz/grafuria/internal/script"
+)
+
+// Message is one JSON message for the browser.
+type Message map[string]any
+
+// SpeedMax means no pause between steps.
+const SpeedMax = 10
+
+// Session of the web interface. Create it with New.
+type Session struct {
+	GraphsDir, ScriptsDir string
+
+	mu         sync.Mutex // serializes commands
+	graph      *graph.Graph
+	graphName  string
+	snapshot   graph.File // graph as last loaded or edited (for new pages)
+	scriptPath string
+	scriptName string
+
+	speed   atomic.Int32
+	paused  atomic.Bool
+	stopped atomic.Bool
+	cancel  context.CancelFunc
+	done    chan struct{} // closed when the running script ends; nil if none
+
+	updatesMu     sync.Mutex
+	dirtyVertices map[int]graph.State
+	dirtyEdges    map[int]graph.State
+	outbox        []Message
+
+	// filled by the script goroutine, read after it ends
+	solved        atomic.Bool
+	executionTime atomic.Pointer[float64]
+	area          [][2]float64
+	vars          map[string]any
+}
+
+// New creates a session that opens graphs and scripts from these folders.
+func New(graphsDir, scriptsDir string) *Session {
+	s := &Session{GraphsDir: graphsDir, ScriptsDir: scriptsDir}
+	s.speed.Store(SpeedMax)
+	s.dirtyVertices = map[int]graph.State{}
+	s.dirtyEdges = map[int]graph.State{}
+	return s
+}
+
+// ---------------------------------------------------------------- updates
+
+func (s *Session) onChange(c graph.Change) {
+	s.updatesMu.Lock()
+	defer s.updatesMu.Unlock()
+	if c.Kind == graph.VertexKind {
+		s.dirtyVertices[c.ID] = c.State
+	} else {
+		s.dirtyEdges[c.ID] = c.State
+	}
+}
+
+func (s *Session) post(m Message) {
+	s.updatesMu.Lock()
+	defer s.updatesMu.Unlock()
+	s.outbox = append(s.outbox, m)
+}
+
+// TakeUpdates returns the messages to send now: state changes first, then
+// the rest in order, with consecutive log messages merged.
+func (s *Session) TakeUpdates() []Message {
+	s.updatesMu.Lock()
+	vertices, edges, outbox := s.dirtyVertices, s.dirtyEdges, s.outbox
+	s.dirtyVertices, s.dirtyEdges, s.outbox = map[int]graph.State{}, map[int]graph.State{}, nil
+	s.updatesMu.Unlock()
+
+	var messages []Message
+	if len(vertices) > 0 || len(edges) > 0 {
+		messages = append(messages, Message{"type": "states", "v": vertices, "e": edges})
+	}
+	for _, m := range outbox {
+		if n := len(messages); m["type"] == "log" && n > 0 && messages[n-1]["type"] == "log" {
+			last := messages[n-1]
+			last["lines"] = append(last["lines"].([]Message), m["lines"].([]Message)...)
+			continue
+		}
+		messages = append(messages, m)
+	}
+	return messages
+}
+
+// ---------------------------------------------------------------- messages
+
+// Greeting is what a new page receives.
+func (s *Session) Greeting() []Message {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	messages := []Message{s.files()}
+	if s.graph != nil {
+		messages = append(messages, s.graphMessage())
+	}
+	if s.scriptPath != "" {
+		messages = append(messages, s.scriptMessage())
+	}
+	return append(messages, s.status())
+}
+
+func (s *Session) running() bool {
+	if s.done == nil {
+		return false
+	}
+	select {
+	case <-s.done:
+		return false
+	default:
+		return true
+	}
+}
+
+func (s *Session) status() Message {
+	return Message{"type": "status", "running": s.running(), "paused": s.paused.Load(),
+		"speed": int(s.speed.Load())}
+}
+
+func errorMessage(format string, args ...any) []Message {
+	return []Message{{"type": "error", "message": fmt.Sprintf(format, args...)}}
+}
+
+func (s *Session) files() Message {
+	return Message{
+		"type":    "files",
+		"graphs":  listFiles(s.GraphsDir, ".json"),
+		"scripts": listFiles(s.ScriptsDir, ".lua"),
+	}
+}
+
+func (s *Session) graphMessage() Message {
+	var data any // null when there is no graph
+	if s.graph != nil {
+		data = s.snapshot
+	}
+	return Message{"type": "graph", "name": s.graphName, "graph": data}
+}
+
+func (s *Session) scriptMessage() Message {
+	params, err := script.LoadParameters(s.scriptPath)
+	if err != nil {
+		params = map[string]any{}
+	}
+	return Message{"type": "script", "name": s.scriptName, "params": params}
+}
+
+// listFiles returns files under dir with the extension, as sorted
+// relative paths with "/" separators.
+func listFiles(dir, ext string) []string {
+	found := []string{}
+	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ext) {
+			if rel, err := filepath.Rel(dir, path); err == nil {
+				found = append(found, filepath.ToSlash(rel))
+			}
+		}
+		return nil
+	})
+	sort.Strings(found)
+	return found
+}
+
+// safePath returns dir/name only if it is an existing file inside dir.
+func safePath(dir, name string) (string, bool) {
+	base, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", false
+	}
+	base, _ = filepath.Abs(base)
+	path, err := filepath.EvalSymlinks(filepath.Join(base, filepath.FromSlash(name)))
+	if err != nil {
+		return "", false
+	}
+	if !strings.HasPrefix(path, base+string(filepath.Separator)) {
+		return "", false
+	}
+	info, err := os.Stat(path)
+	return path, err == nil && info.Mode().IsRegular()
+}
+
+// ---------------------------------------------------------------- commands
+
+// Handle runs one command from a page and returns the messages to send to
+// every page.
+func (s *Session) Handle(cmd Message) []Message {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name, _ := cmd["cmd"].(string)
+	switch name {
+	case "load_graph":
+		return s.loadGraph(str(cmd["name"]))
+	case "load_script":
+		return s.loadScript(str(cmd["name"]))
+	case "new_graph":
+		return s.newGraph(!truthy(cmd["directed"]))
+	case "play":
+		return s.play()
+	case "pause":
+		s.paused.Store(true)
+		return []Message{s.status()}
+	case "stop":
+		s.stop()
+		return []Message{s.status()}
+	case "clear":
+		s.stopAndWait()
+		if s.graph != nil {
+			s.graph.ResetStates()
+		}
+		return []Message{s.status()}
+	case "speed":
+		value, ok := number(cmd["value"])
+		if !ok {
+			value = SpeedMax
+		}
+		s.speed.Store(int32(max(1, min(SpeedMax, int(value)))))
+		return []Message{s.status()}
+	}
+	if edit, ok := editCommands[name]; ok {
+		if s.running() {
+			return errorMessage("Stop the script before editing the graph.")
+		}
+		if s.graph == nil {
+			return errorMessage("No graph: choose one or create a new graph.")
+		}
+		messages := edit(s, cmd)
+		s.snapshot = s.graph.ToFile(false)
+		return messages
+	}
+	return errorMessage("Unknown command: %v", cmd["cmd"])
+}
+
+func (s *Session) setGraph(g *graph.Graph, name string) {
+	g.Listener = s.onChange
+	s.graph, s.graphName = g, name
+	s.snapshot = g.ToFile(false)
+	s.TakeUpdates() // discard changes of the previous graph
+}
+
+func (s *Session) loadGraph(name string) []Message {
+	path, ok := safePath(s.GraphsDir, name)
+	if !ok {
+		return errorMessage("Graph not found: %s", name)
+	}
+	g, err := graph.Load(path)
+	if err != nil {
+		return errorMessage("Could not open %s: %v", name, err)
+	}
+	s.stopAndWait()
+	g.ShuffleEdges(rand.New(rand.NewSource(time.Now().UnixNano()))) // varies the traversal order
+	s.setGraph(g, name)
+	return []Message{s.graphMessage(), s.status()}
+}
+
+func (s *Session) newGraph(bidirectional bool) []Message {
+	s.stopAndWait()
+	s.setGraph(graph.New(bidirectional), "")
+	return []Message{s.graphMessage(), s.status()}
+}
+
+func (s *Session) loadScript(name string) []Message {
+	path, ok := safePath(s.ScriptsDir, name)
+	if !ok || filepath.Ext(path) != ".lua" {
+		return errorMessage("Script not found: %s", name)
+	}
+	s.scriptPath, s.scriptName = path, name
+	return []Message{s.scriptMessage()}
+}
+
+// ---------------------------------------------------------------- running
+
+func (s *Session) play() []Message {
+	if s.running() {
+		s.paused.Store(false) // resume
+		return []Message{s.status()}
+	}
+	if s.graph == nil || s.scriptPath == "" {
+		return errorMessage("Choose a graph and a script first.")
+	}
+	params, err := script.LoadParameters(s.scriptPath)
+	if err != nil {
+		return errorMessage("Could not read the script parameters: %v", err)
+	}
+	s.graph.ResetStates()
+	s.solved.Store(false)
+	s.executionTime.Store(nil)
+	s.paused.Store(false)
+	s.stopped.Store(false)
+	s.area = nil
+	s.vars = params
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	s.cancel, s.done = cancel, done
+	g, path := s.graph, s.scriptPath
+	seed := time.Now().UnixNano()
+	go func() {
+		defer close(done)
+		err := script.Run(ctx, path, g, s, seed)
+		var scriptErr *script.Error
+		if errors.As(err, &scriptErr) {
+			s.post(Message{"type": "log", "lines": []Message{{"text": "[Script error] " + scriptErr.Message, "system": true}}})
+		} else if err != nil && !errors.Is(err, script.ErrStopped) {
+			s.post(Message{"type": "log", "lines": []Message{{"text": "[Script error] " + err.Error(), "system": true}}})
+		}
+		var seconds any // null when the script did not report a time
+		if t := s.executionTime.Load(); t != nil {
+			seconds = *t
+		}
+		s.post(Message{"type": "finished", "solved": s.solved.Load(), "time": seconds})
+		// The goroutine is still alive here: report it as finished explicitly.
+		s.post(Message{"type": "status", "running": false, "paused": false, "speed": int(s.speed.Load())})
+	}()
+	return []Message{s.status()}
+}
+
+func (s *Session) stop() {
+	s.paused.Store(false)
+	s.stopped.Store(true)
+	if s.cancel != nil {
+		s.cancel()
+	}
+}
+
+// stopAndWait stops the script and waits (up to 2 s) for it to end.
+func (s *Session) stopAndWait() {
+	s.stop()
+	if s.done != nil {
+		select {
+		case <-s.done:
+		case <-time.After(2 * time.Second):
+		}
+	}
+}
+
+// Close stops any running script.
+func (s *Session) Close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopAndWait()
+}
+
+// ---------------------------------------------------------------- script host
+// These methods are called from the script goroutine.
+
+func (s *Session) Log(text string) {
+	s.post(Message{"type": "log", "lines": []Message{{"text": text, "system": false}}})
+}
+
+func (s *Session) Step() {
+	for s.paused.Load() && !s.stopped.Load() {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if speed := s.speed.Load(); speed < SpeedMax {
+		pause := float64((SpeedMax-speed)*(SpeedMax-speed)) / 100
+		time.Sleep(time.Duration(pause * float64(time.Second)))
+	}
+}
+
+func (s *Session) IsStopped() bool            { return s.stopped.Load() }
+func (s *Session) SetSolved(solved bool)      { s.solved.Store(solved) }
+func (s *Session) SetExecutionTime(t float64) { s.executionTime.Store(&t) }
+func (s *Session) Var(name string) any        { return s.vars[name] }
+func (s *Session) AreaAdd(x, y float64)       { s.area = append(s.area, [2]float64{x, y}) }
+
+func (s *Session) AreaClose() {
+	points := s.area
+	s.area = nil
+	s.post(Message{"type": "area", "points": points})
+}
+
+// ---------------------------------------------------------------- editing
+
+var editCommands = map[string]func(*Session, Message) []Message{
+	"add_vertex":    (*Session).addVertex,
+	"add_edge":      (*Session).addEdge,
+	"move_vertex":   (*Session).moveVertex,
+	"rename_vertex": (*Session).renameVertex,
+	"set_weight":    (*Session).setWeight,
+	"delete_vertex": (*Session).deleteVertex,
+	"delete_edge":   (*Session).deleteEdge,
+	"set_directed":  (*Session).setDirected,
+	"save_graph":    (*Session).saveGraph,
+}
+
+func vertexJSON(v *graph.Vertex) graph.VertexFile {
+	return graph.VertexFile{Name: v.Name, ID: v.ID, X: v.X, Y: v.Y}
+}
+
+func (s *Session) vertexArg(cmd Message, key string) *graph.Vertex {
+	if id, ok := number(cmd[key]); ok {
+		return s.graph.VertexByID(int(id))
+	}
+	return nil
+}
+
+func (s *Session) addVertex(cmd Message) []Message {
+	x, _ := number(cmd["x"])
+	y, _ := number(cmd["y"])
+	v := s.graph.AddVertex(str(cmd["name"]), x, y)
+	return []Message{{"type": "vertex_added", "vertex": vertexJSON(v)}}
+}
+
+func (s *Session) addEdge(cmd Message) []Message {
+	a, b := s.vertexArg(cmd, "a"), s.vertexArg(cmd, "b")
+	if a == nil || b == nil {
+		return errorMessage("Edge needs two existing vertices.")
+	}
+	weight := 1.0
+	if w, ok := number(cmd["weight"]); ok {
+		weight = w
+	}
+	e, err := s.graph.AddEdge(a, b, weight)
+	if err != nil {
+		return errorMessage("%v", err)
+	}
+	return []Message{{"type": "edge_added", "edge": graph.EdgeFile{ID: e.ID, A: a.ID, B: b.ID, Weight: e.Weight}}}
+}
+
+func (s *Session) moveVertex(cmd Message) []Message {
+	v := s.vertexArg(cmd, "id")
+	if v == nil {
+		return errorMessage("Vertex not found.")
+	}
+	if x, ok := number(cmd["x"]); ok {
+		v.X = x
+	}
+	if y, ok := number(cmd["y"]); ok {
+		v.Y = y
+	}
+	return []Message{{"type": "vertex_moved", "id": v.ID, "x": v.X, "y": v.Y}}
+}
+
+func (s *Session) renameVertex(cmd Message) []Message {
+	v := s.vertexArg(cmd, "id")
+	if v == nil {
+		return errorMessage("Vertex not found.")
+	}
+	v.Name = str(cmd["name"])
+	return []Message{{"type": "vertex_renamed", "id": v.ID, "name": v.Name}}
+}
+
+func (s *Session) edgeArg(cmd Message) *graph.Edge {
+	if id, ok := number(cmd["id"]); ok {
+		return s.graph.EdgeByID(int(id))
+	}
+	return nil
+}
+
+func (s *Session) setWeight(cmd Message) []Message {
+	e := s.edgeArg(cmd)
+	if e == nil {
+		return errorMessage("Edge not found.")
+	}
+	weight, ok := number(cmd["weight"])
+	if !ok {
+		return errorMessage("The weight must be a number.")
+	}
+	e.Weight = weight
+	return []Message{{"type": "edge_weight", "id": e.ID, "weight": e.Weight}}
+}
+
+func (s *Session) deleteVertex(cmd Message) []Message {
+	v := s.vertexArg(cmd, "id")
+	if v == nil {
+		return errorMessage("Vertex not found.")
+	}
+	edges := []int{}
+	for _, e := range v.Edges {
+		edges = append(edges, e.ID)
+	}
+	s.graph.RemoveVertex(v)
+	return []Message{{"type": "vertex_removed", "id": v.ID, "edges": edges}}
+}
+
+func (s *Session) deleteEdge(cmd Message) []Message {
+	e := s.edgeArg(cmd)
+	if e == nil {
+		return errorMessage("Edge not found.")
+	}
+	s.graph.RemoveEdge(e)
+	return []Message{{"type": "edge_removed", "id": e.ID}}
+}
+
+func (s *Session) setDirected(cmd Message) []Message {
+	s.graph.Bidirectional = !truthy(cmd["directed"])
+	s.snapshot = s.graph.ToFile(false)
+	return []Message{s.graphMessage()}
+}
+
+// saveGraph saves into the graphs folder under a plain file name.
+func (s *Session) saveGraph(cmd Message) []Message {
+	name := strings.TrimSpace(str(cmd["name"]))
+	if !strings.HasSuffix(name, ".json") {
+		name += ".json"
+	}
+	stem := strings.TrimSuffix(name, ".json")
+	if stem == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\`) || filepath.Base(name) != name {
+		return errorMessage("Use a plain file name, e.g. my_graph.json.")
+	}
+	if err := s.graph.Save(filepath.Join(s.GraphsDir, name)); err != nil {
+		return errorMessage("Could not save: %v", err)
+	}
+	s.graphName = name
+	return []Message{s.files(), {"type": "saved", "name": name}}
+}
+
+// ---------------------------------------------------------------- JSON helpers
+
+func str(v any) string {
+	if v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return fmt.Sprint(v)
+}
+
+// number accepts a JSON number or a numeric string (the page sends input
+// values as text).
+func number(v any) (float64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(x), 64)
+		return f, err == nil
+	}
+	return 0, false
+}
+
+func truthy(v any) bool {
+	b, _ := v.(bool)
+	return b
+}

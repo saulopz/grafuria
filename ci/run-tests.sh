@@ -37,9 +37,16 @@ fi
 if command -v go >/dev/null 2>&1; then
     go version
     go vet ./...
+    RACE=""
     if command -v gcc >/dev/null 2>&1; then
-        go test -race -count=1 ./...
-    else
-        go test -count=1 ./...
+        RACE="-race"
     fi
+    go test $RACE -count=1 ./...
+
+    # The Go server must pass the same protocol conformance suite as the
+    # Python one. With the race detector, the first data race stops the
+    # server, which makes the suite fail.
+    go build $RACE -o "$VENV/grafuria-go" ./cmd/grafuria
+    GORACE="halt_on_error=1" GRAFURIA_SERVER="$VENV/grafuria-go --web" \
+        python -m unittest -v tests/conformance/test_protocol.py
 fi
