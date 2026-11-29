@@ -60,10 +60,6 @@ function nemertea()
             local size = NBFS.new(current, first):run()
             path_size = path_size + size
 
-            -- If command stops, exit the algorithm
-            if app:is_stopped() then
-                return 0
-            end
             first = false
         until size == 0 -- NBFS not create a new path
 
@@ -71,11 +67,6 @@ function nemertea()
         local next = next_vertex(prev, current)
         prev = current
         current = next
-
-        -- If command stops, exit the script
-        if app:is_stopped() then
-            return 0
-        end
 
         -- It returned to the initial vertex or the path
         -- size is equal to the number of vertices in the graph.

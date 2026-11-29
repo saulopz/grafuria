@@ -67,9 +67,6 @@ function NBFS:run()
                     table.insert(new_level, child)
                 end
             end
-            if app:is_stopped() then -- Finish algorithm if user calls stop command
-                return
-            end
             if self.found then -- If found, get out of this algorithm
                 break
             end
@@ -77,9 +74,6 @@ function NBFS:run()
         if not self.found then -- if not found, leaves of level is now new_level
             self.level = self.level + 1
             self.leaves = new_level
-        end
-        if app:is_stopped() then
-            return self.new_vertices
         end
     end
     if self.found then

@@ -90,10 +90,6 @@ function BFS:run()
         end
         -- Control commands to synchronize with the application.
         app:step()
-        if app:is_stopped() then
-            app:set_solved(false)
-            return
-        end
     end
     if not self.found then
         app:log("$Destination not found.")

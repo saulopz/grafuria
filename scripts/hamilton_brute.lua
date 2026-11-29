@@ -13,10 +13,6 @@ end
 ---@param n number Número de vértices do grafo
 ---@return table|nil Ciclo hamiltoniano encontrado ou nil
 local function find_hamiltonian_cycle(path, in_path, n)
-    if app:is_stopped() then
-        return nil
-    end
-
     local last = path[#path]
     if #path == n then
         -- Fecha o ciclo: o último precisa ser vizinho do primeiro

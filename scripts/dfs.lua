@@ -73,9 +73,6 @@ function DFS:visit(current)
     end
     current.vertex:set_state(State.TESTING)
     app:step()
-    if app:is_stopped() then
-        return
-    end
     local edge_size = current.vertex:get_edge_size()
     for i = 1, edge_size do
         local edge = current.vertex:get_edge(i)
@@ -98,10 +95,6 @@ function DFS:visit(current)
             end
             -- Control commands to synchronize with the application.
             app:step()
-            if app:is_stopped() then
-                app:set_solved(false)
-                return
-            end
         end
     end
     app:step()
