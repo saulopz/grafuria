@@ -25,8 +25,10 @@ func runMain(t *testing.T, args ...string) (stdout, stderr string, code int) {
 }
 
 func TestOutputFormatMatchesPython(t *testing.T) {
+	// The values are given here: params.json may have been changed with
+	// "Save as default".
 	out, errOut, code := runMain(t, "graph=graphs/dodecahedron.json",
-		"algorithm=algorithms/nemertea", "runs=3", "seed=42")
+		"algorithm=algorithms/nemertea", "runs=3", "seed=42", "cycle=true", "deep=7")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}

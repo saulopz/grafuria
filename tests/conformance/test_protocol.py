@@ -57,6 +57,16 @@ TIMEOUT = 20  # seconds for any single expectation
 
 BROKEN_LUA = 'local x = 1\nlocal n = nil\nprint(n.field)\n'
 
+NEMERTEA_JSON = """{
+    "cycle": {"value": true},
+    "deep": {"value": 7, "min": 1, "max": 20}
+}
+"""
+WALK_JSON = """{
+    "start": {"value": -1}
+}
+"""
+
 # Logs the parameters it received, to check what a run sees.
 ECHO_LUA = (
     'app:log("depth=" .. tostring(app:get_var("depth")) .. " cycle=" .. tostring(app:get_var("cycle"))'
@@ -80,6 +90,10 @@ class Server:
         self.algorithms = os.path.join(self.tmp.name, "algorithms")
         shutil.copytree(os.path.join(ROOT, "graphs"), self.graphs)
         shutil.copytree(os.path.join(ROOT, "algorithms"), self.algorithms)
+        # Fixed values: the real params.json may have been changed with
+        # "Save as default".
+        self.write("nemertea", "params.json", NEMERTEA_JSON)
+        self.write("walk", "params.json", WALK_JSON)
         self.write("broken", "main.lua", BROKEN_LUA)
         self.write("echo", "main.lua", ECHO_LUA)
         self.write("echo", "params.json", ECHO_JSON)

@@ -119,7 +119,7 @@ var notHamiltonianLarger = []string{"coxeter", "k5-6", "knight-4x4", "nonhamilto
 
 func TestNemerteaSolvesHamiltonianGraphs(t *testing.T) {
 	for _, name := range hamiltonian {
-		r := run(t, name, "algorithms/nemertea", 1, nil)
+		r := run(t, name, nemertea(t), 1, nil)
 		if r.err != nil || !r.host.solved || !hamiltonianCycle(r.g) {
 			t.Errorf("%s: err=%v solved=%v cycle=%v", name, r.err, r.host.solved, hamiltonianCycle(r.g))
 		}
@@ -129,7 +129,7 @@ func TestNemerteaSolvesHamiltonianGraphs(t *testing.T) {
 func TestNemerteaNeverClaimsNonHamiltonian(t *testing.T) {
 	for _, name := range append(notHamiltonian, notHamiltonianLarger...) {
 		for seed := int64(0); seed < 5; seed++ {
-			if r := run(t, name, "algorithms/nemertea", seed, nil); r.err != nil || r.host.solved {
+			if r := run(t, name, nemertea(t), seed, nil); r.err != nil || r.host.solved {
 				t.Errorf("%s seed %d: err=%v solved=%v", name, seed, r.err, r.host.solved)
 			}
 		}
@@ -138,7 +138,7 @@ func TestNemerteaNeverClaimsNonHamiltonian(t *testing.T) {
 
 func TestNemerteaPathMode(t *testing.T) {
 	// cycle = false runs first_path(); it used '.' calls that only worked in lupa.
-	r := run(t, "dodecahedron", "algorithms/nemertea", 1, map[string]any{"cycle": false})
+	r := run(t, "dodecahedron", nemertea(t), 1, map[string]any{"cycle": false})
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
@@ -199,7 +199,7 @@ func TestWalkFromAFixedVertex(t *testing.T) {
 
 func TestSeedControlsTheRun(t *testing.T) {
 	cycle := func(seed int64) []int {
-		return activeEdges(run(t, "hoffman-singleton", "algorithms/nemertea", seed, nil).g)
+		return activeEdges(run(t, "hoffman-singleton", nemertea(t), seed, nil).g)
 	}
 	first := cycle(7)
 	time.Sleep(1100 * time.Millisecond) // a clock-based seed would change now
@@ -213,6 +213,30 @@ func TestSeedControlsTheRun(t *testing.T) {
 	if len(distinct) < 2 {
 		t.Fatal("different seeds should give different results")
 	}
+}
+
+// nemerteaParams are the parameters the tests expect. The tests do not use
+// algorithms/nemertea/params.json, which may have been changed with
+// "Save as default" in the interface.
+const nemerteaParams = `{
+    "cycle": {"value": true},
+    "deep": {"value": 7, "min": 1, "max": 20}
+}
+`
+
+// nemertea returns a copy of algorithms/nemertea with nemerteaParams.
+func nemertea(t *testing.T) string {
+	t.Helper()
+	files := map[string]string{ParamsFile: nemerteaParams}
+	luaFiles, _ := filepath.Glob(filepath.Join("algorithms", "nemertea", "*.lua"))
+	for _, f := range luaFiles {
+		content, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[filepath.Base(f)] = string(content)
+	}
+	return newAlgorithm(t, "nemertea", files)
 }
 
 // newAlgorithm writes an algorithm folder named name with these files
@@ -363,7 +387,7 @@ func TestListShowsOnlyAlgorithmFolders(t *testing.T) {
 }
 
 func TestLoadParameters(t *testing.T) {
-	p, err := LoadParameters("algorithms/nemertea")
+	p, err := LoadParameters(nemertea(t))
 	if err != nil || !reflect.DeepEqual(p, map[string]any{"cycle": true, "deep": 7.0}) {
 		t.Fatalf("%v %v", p, err)
 	}
@@ -373,7 +397,7 @@ func TestLoadParameters(t *testing.T) {
 }
 
 func TestReadParametersKeepsOrderAndLimits(t *testing.T) {
-	params, err := ReadParameters("algorithms/nemertea")
+	params, err := ReadParameters(nemertea(t))
 	if err != nil || len(params) != 2 {
 		t.Fatalf("%+v %v", params, err)
 	}
@@ -408,7 +432,7 @@ func TestBadParametersFileIsExplained(t *testing.T) {
 }
 
 func TestWriteParametersRoundTrip(t *testing.T) {
-	original, _ := os.ReadFile("algorithms/nemertea/params.json")
+	original := []byte(nemerteaParams)
 	dir := newAlgorithm(t, "n", map[string]string{ParamsFile: string(original)})
 	params, _ := ReadParameters(dir)
 	if err := WriteParameters(dir, params); err != nil {
@@ -428,7 +452,7 @@ func TestWriteParametersRoundTrip(t *testing.T) {
 }
 
 func TestCheckParameter(t *testing.T) {
-	params, _ := ReadParameters("algorithms/nemertea")
+	params, _ := ReadParameters(nemertea(t))
 	cycle, deep := params[0], params[1]
 	ok := []struct {
 		p    Parameter
