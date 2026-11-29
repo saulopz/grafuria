@@ -67,7 +67,7 @@ To close it, go back to the terminal and press **Ctrl+C**.
 2. In **Run → Algorithm**, choose `nemertea`.
 3. Press **Play**.
 
-Too fast? Drag **Speed** to 5 or 6 and press **Play** again. Now you can follow it:
+Too fast? Drag **Speed** to 3 and press **Play** again. Now you can follow it:
 
 ![Nemertea running slowly](img/running.png)
 

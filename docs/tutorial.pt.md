@@ -67,7 +67,7 @@ Para fechar, volte ao terminal e aperte **Ctrl+C**.
 2. Em **Run → Algorithm**, escolha `nemertea`.
 3. Aperte **Play**.
 
-Foi rápido demais? Arraste **Speed** para 5 ou 6 e aperte **Play** de novo. Agora dá para acompanhar:
+Foi rápido demais? Arraste **Speed** para 3 e aperte **Play** de novo. Agora dá para acompanhar:
 
 ![O Nemertea rodando devagar](img/running.png)
 

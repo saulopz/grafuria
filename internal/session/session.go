@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -504,13 +505,31 @@ func (s *Session) Log(text string) {
 }
 
 func (s *Session) Step() {
-	for s.paused.Load() && !s.stopped.Load() {
-		time.Sleep(100 * time.Millisecond)
+	// Sleep in short slices, so Pause, Stop and a change of speed take
+	// effect at once even at the slowest speed.
+	start := time.Now()
+	for {
+		for s.paused.Load() && !s.stopped.Load() {
+			time.Sleep(50 * time.Millisecond)
+		}
+		left := StepPause(int(s.speed.Load())) - time.Since(start)
+		if s.stopped.Load() || left <= 0 {
+			return
+		}
+		time.Sleep(min(left, 20*time.Millisecond))
 	}
-	if speed := s.speed.Load(); speed < SpeedMax {
-		pause := float64((SpeedMax-speed)*(SpeedMax-speed)) / 100
-		time.Sleep(time.Duration(pause * float64(time.Second)))
+}
+
+// StepPause is the pause of app:step() at each speed: 500 ms at speed 1,
+// and each notch about 1.8 times faster than the one below (500, 275,
+// 150, 80, 45, 25, 14, 8, 4 ms), so every move of the slider feels about
+// the same. The top speed does not pause at all.
+func StepPause(speed int) time.Duration {
+	if speed >= SpeedMax {
+		return 0
 	}
+	speed = max(speed, 1)
+	return time.Duration(500 * math.Pow(0.55, float64(speed-1)) * float64(time.Millisecond))
 }
 
 func (s *Session) IsStopped() bool            { return s.stopped.Load() }

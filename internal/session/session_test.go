@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/saulopz/grafuria/internal/graph"
 )
@@ -102,6 +103,21 @@ func TestNumberAcceptsTextFromThePage(t *testing.T) {
 	for _, in := range []any{"abc", nil, true} {
 		if _, ok := number(in); ok {
 			t.Errorf("number(%v) must fail", in)
+		}
+	}
+}
+
+func TestStepPauseIsGeometric(t *testing.T) {
+	if StepPause(SpeedMax) != 0 {
+		t.Fatal("top speed must not pause")
+	}
+	if StepPause(1) != 500*time.Millisecond || StepPause(0) != StepPause(1) {
+		t.Fatalf("slowest: %v", StepPause(1))
+	}
+	for speed := 1; speed < SpeedMax-1; speed++ {
+		ratio := float64(StepPause(speed)) / float64(StepPause(speed+1))
+		if ratio < 1.75 || ratio > 1.9 {
+			t.Fatalf("speed %d -> %d: ratio %.2f", speed, speed+1, ratio)
 		}
 	}
 }
