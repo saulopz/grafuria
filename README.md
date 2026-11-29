@@ -189,8 +189,38 @@ Errors point to the script line (`walk.lua:12: ...`) and appear in the log.
 
 ## Examples
 
-* `graphs/`: example graphs, such as `dodecahedron.json`, `petersen.json` and `cube.json`.
 * `scripts/`: BFS, DFS, a brute force Hamiltonian cycle search, the Nemertea algorithm (`scripts/nemertea/`) and the tutorial walk (`scripts/tutorial/`).
+* `graphs/`: test graphs, most of them classics. "Cycle" and "path" say whether the graph has a Hamiltonian cycle / path (checked by exhaustive search, except where a reference is given).
+
+| File | Vertices | Cycle | Path | Why it is here |
+|---|---:|:---:|:---:|---|
+| `k4`, `k5`, `k6` | 4–6 | yes | yes | complete graphs: the easiest case |
+| `cities` | 5 | yes | yes | K5 with named vertices and weights |
+| `butterfly` | 5 | no | yes | two triangles sharing a vertex (a cut vertex) |
+| `wheel-7` | 7 | yes | yes | wheel: a hub and a 6-cycle |
+| `cube` | 8 | yes | yes | the cube (hypercube Q3) |
+| `petersen` | 10 | no | yes | the classic counterexample; hypohamiltonian |
+| `herschel` | 11 | no | yes | smallest non-Hamiltonian polyhedral graph |
+| `grotzsch` | 11 | yes | yes | Grötzsch graph (Mycielski of order 4) |
+| `k5-6` | 11 | no | yes | complete bipartite K5,6: unequal sides, so no cycle |
+| `k5-6-plus-edge` | 11 | yes | yes | the same plus one edge, which creates cycles |
+| `chvatal`, `durer`, `frucht`, `icosahedron` | 12 | yes | yes | classics |
+| `knight-4x4` | 16 | no | no | knight moves on a 4×4 board: not even a path |
+| `hypercube-q4`, `moebius-kantor` | 16 | yes | yes | classics |
+| `nonhamiltonian-4-regular-18` | 18 | no | yes | 4-regular but only 2-connected |
+| `desargues`, `dodecahedron` | 20 | yes | yes | classics; the dodecahedron is Hamilton's own puzzle |
+| `coxeter` | 28 | no | yes | cubic, girth 7 |
+| `thomassen` | 34 | no | no | hypotraceable: no path, but removing any vertex gives one |
+| `tutte` | 46 | no | yes | planar, cubic, 3-connected: the counterexample to Tait's conjecture |
+| `hoffman-singleton` | 50 | yes | yes | 7-regular, girth 5 (Moore graph) |
+| `watkins-snark` | 50 | no | yes | snark: cubic and not 3-edge-colourable |
+| `rnet-58` | 58 | yes² | yes | from the Nemertea paper |
+| `knight-8x8` | 64 | yes¹ | yes | the knight's tour |
+| `meredith` | 70 | no¹ | ? | 4-regular, 4-connected, non-Hamiltonian |
+| `grid-10x10` | 100 | yes¹ | yes¹ | grid graph |
+| `king-30x30`, `king-50x50` | 900, 2500 | yes¹ | yes¹ | king moves: large instances for timing |
+
+¹ Known result, not checked here by exhaustive search. ² Found by Nemertea.
 
 ---
 

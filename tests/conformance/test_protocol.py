@@ -367,7 +367,7 @@ class TestRunning(ConformanceBase):
 
     def test_pause_resume_stop_and_speed(self):
         c = self.client()
-        c.cmd("graph", cmd="load_graph", name="big_circle.json")
+        c.cmd("graph", cmd="load_graph", name="king-30x30.json")
         c.cmd("script", cmd="load_script", name="nemertea/nemertea.lua")
         self.assertEqual(c.cmd("status", cmd="speed", value=0)["speed"], 1)  # clamped
         self.assertEqual(c.cmd("status", cmd="speed", value=99)["speed"], 10)
@@ -576,7 +576,7 @@ class TestEditing(ConformanceBase):
 
     def test_no_editing_while_running(self):
         c = self.client()
-        c.cmd("graph", cmd="load_graph", name="big_circle.json")
+        c.cmd("graph", cmd="load_graph", name="king-30x30.json")
         c.cmd("script", cmd="load_script", name="nemertea/nemertea.lua")
         c.cmd("status", cmd="speed", value=6)
         c.cmd("status", cmd="play")

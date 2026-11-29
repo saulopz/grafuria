@@ -306,7 +306,7 @@ Mude o final do script para só considerar resolvido se, além de visitar todos,
 
 **2. Uma escolha melhor**
 Em vez do primeiro vizinho livre, vá para o vizinho livre que tem **menos vizinhos livres** (a regra de Warnsdorff, famosa no problema do passeio do cavalo).
-Compare as duas versões no `chessboard.json`.
+Compare as duas versões no `knight-4x4.json`.
 
 **3. Medir o tempo**
 Meça quanto tempo o passeio leva e informe com `app:set_execution_time(segundos)`. O tempo aparece no status.
@@ -319,7 +319,7 @@ Depois de tentar, compare com `scripts/hamilton_brute.lua`.
 **Para comparar versões com muitas execuções**, o Grafuria roda sem janela e gera uma tabela:
 
 ```sh
-./grafuria --headless graph=graphs/chessboard.json script=scripts/tutorial/walk.lua runs=100 seed=1
+./grafuria --headless graph=graphs/knight-4x4.json script=scripts/tutorial/walk.lua runs=100 seed=1
 ```
 
 ---

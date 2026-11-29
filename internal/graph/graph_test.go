@@ -132,7 +132,7 @@ func TestListenerReceivesTheNewState(t *testing.T) {
 
 func TestShuffleIsReproducible(t *testing.T) {
 	order := func(seed int64) []int {
-		g, err := Load(filepath.Join("..", "..", "graphs", "big_circle.json"))
+		g, err := Load(filepath.Join("..", "..", "graphs", "hoffman-singleton.json"))
 		if err != nil {
 			t.Fatal(err)
 		}

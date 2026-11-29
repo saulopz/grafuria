@@ -110,8 +110,12 @@ func hamiltonianCycle(g *graph.Graph) bool {
 	}
 }
 
-var hamiltonian = []string{"cube", "dodecahedron", "hypercube", "icosaedron"}
+var hamiltonian = []string{"cube", "dodecahedron", "hypercube-q4", "icosahedron"}
 var notHamiltonian = []string{"petersen", "herschel"}
+
+// Larger graphs without a Hamiltonian cycle: too slow for brute force,
+// but Nemertea must never claim one.
+var notHamiltonianLarger = []string{"coxeter", "k5-6", "knight-4x4", "nonhamiltonian-4-regular-18"}
 
 func TestNemerteaSolvesHamiltonianGraphs(t *testing.T) {
 	for _, name := range hamiltonian {
@@ -123,7 +127,7 @@ func TestNemerteaSolvesHamiltonianGraphs(t *testing.T) {
 }
 
 func TestNemerteaNeverClaimsNonHamiltonian(t *testing.T) {
-	for _, name := range notHamiltonian {
+	for _, name := range append(notHamiltonian, notHamiltonianLarger...) {
 		for seed := int64(0); seed < 5; seed++ {
 			if r := run(t, name, "scripts/nemertea/nemertea.lua", seed, nil); r.err != nil || r.host.solved {
 				t.Errorf("%s seed %d: err=%v solved=%v", name, seed, r.err, r.host.solved)
@@ -164,7 +168,7 @@ func TestOtherScriptsRun(t *testing.T) {
 }
 
 func TestWalkMarksASimplePath(t *testing.T) {
-	for _, name := range []string{"cube", "dodecahedron", "petersen", "chessboard"} {
+	for _, name := range []string{"cube", "dodecahedron", "petersen", "knight-4x4"} {
 		for seed := int64(0); seed < 10; seed++ {
 			r := run(t, name, "scripts/tutorial/walk.lua", seed, nil)
 			active := 0
@@ -195,7 +199,7 @@ func TestWalkFromAFixedVertex(t *testing.T) {
 
 func TestSeedControlsTheRun(t *testing.T) {
 	cycle := func(seed int64) []int {
-		return activeEdges(run(t, "big_circle", "scripts/nemertea/nemertea.lua", seed, nil).g)
+		return activeEdges(run(t, "hoffman-singleton", "scripts/nemertea/nemertea.lua", seed, nil).g)
 	}
 	first := cycle(7)
 	time.Sleep(1100 * time.Millisecond) // a clock-based seed would change now

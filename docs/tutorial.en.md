@@ -306,7 +306,7 @@ Change the end of the script so it only counts as solved if, besides visiting ev
 
 **2. A better choice**
 Instead of the first free neighbour, go to the free neighbour that has the **fewest free neighbours** (Warnsdorff's rule, famous in the knight's tour problem).
-Compare both versions on `chessboard.json`.
+Compare both versions on `knight-4x4.json`.
 
 **3. Measure the time**
 Measure how long the walk takes and report it with `app:set_execution_time(seconds)`. The time shows in the status.
@@ -319,7 +319,7 @@ After trying, compare with `scripts/hamilton_brute.lua`.
 **To compare versions over many runs**, Grafuria runs without a window and prints a table:
 
 ```sh
-./grafuria --headless graph=graphs/chessboard.json script=scripts/tutorial/walk.lua runs=100 seed=1
+./grafuria --headless graph=graphs/knight-4x4.json script=scripts/tutorial/walk.lua runs=100 seed=1
 ```
 
 ---

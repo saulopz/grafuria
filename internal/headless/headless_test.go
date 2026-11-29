@@ -66,7 +66,7 @@ func collect(t *testing.T, opts Options) []Result {
 }
 
 func TestParallelGivesTheSameResultsInOrder(t *testing.T) {
-	opts, err := Parse([]string{"graph=graphs/big_circle.json", "script=scripts/nemertea/nemertea.lua", "runs=40", "seed=7"})
+	opts, err := Parse([]string{"graph=graphs/hoffman-singleton.json", "script=scripts/nemertea/nemertea.lua", "runs=40", "seed=7"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestParallelGivesTheSameResultsInOrder(t *testing.T) {
 }
 
 func TestSameSeedSameRun(t *testing.T) {
-	opts, _ := Parse([]string{"graph=graphs/big_circle.json", "script=scripts/tutorial/walk.lua", "seed=3"})
+	opts, _ := Parse([]string{"graph=graphs/hoffman-singleton.json", "script=scripts/tutorial/walk.lua", "seed=3"})
 	a, b := collect(t, opts)[0], collect(t, opts)[0]
 	if !reflect.DeepEqual(a.FinalVertices, b.FinalVertices) {
 		t.Fatal("same seed must repeat the run")
