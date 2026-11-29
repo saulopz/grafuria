@@ -4,7 +4,7 @@
 -- visited yet. Stops when the current vertex has no such neighbour.
 -- If it visits every vertex, it found a Hamiltonian path.
 
--- Parameter "start" (walk.json): a vertex id, or -1 for a random vertex.
+-- Parameter "start" (params.json): a vertex id, or -1 for a random vertex.
 local start
 if app:get_var("start") == -1 then
     start = app:get_vertex(math.random(1, app:get_vertex_size())) -- Lua: 1..n

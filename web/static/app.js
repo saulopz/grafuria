@@ -198,23 +198,23 @@ function fillSelect(select, items) {
 
 function setRunning(value) {
   running = value;
-  cy.autoungrabify(running); // no dragging while a script runs
+  cy.autoungrabify(running); // no dragging while an algorithm runs
   document.body.classList.toggle("locked", running);
   for (const id of ["save", "new-graph", "directed", "graph-select"]) $(id).disabled = running;
 }
 
 // ---------------------------------------------------------------- server
-// Optional start from the address: /?graph=cube.json&script=bfs.lua&play=1
+// Optional start from the address: /?graph=cube.json&algorithm=bfs&play=1
 const startup = new URLSearchParams(location.search);
 
 const handlers = {
   files(m) {
     fillSelect($("graph-select"), m.graphs);
-    fillSelect($("script-select"), m.scripts);
+    fillSelect($("algorithm-select"), m.algorithms);
     if (startup.get("graph")) send({ cmd: "load_graph", name: startup.get("graph") });
-    if (startup.get("script")) send({ cmd: "load_script", name: startup.get("script") });
+    if (startup.get("algorithm")) send({ cmd: "load_algorithm", name: startup.get("algorithm") });
     if (startup.get("play") === "1") send({ cmd: "play" });
-    startup.delete("graph"); startup.delete("script"); startup.delete("play"); // only once
+    startup.delete("graph"); startup.delete("algorithm"); startup.delete("play"); // only once
   },
   graph(m) {
     $("graph-select").value = m.name;
@@ -223,7 +223,7 @@ const handlers = {
     setCanvasMode("");
     finishedState = "";
   },
-  script(m) { showParams(m); },
+  algorithm(m) { showParams(m); },
   params_saved(m) { setStatus(`Parameters saved in ${m.file}`); },
   vertex_added(m) {
     cy.add(nodeElement(m.vertex));
@@ -279,9 +279,9 @@ const handlers = {
   error(m) { setStatus("⚠ " + m.message); },
 };
 
-// ---- script parameters ----
+// ---- algorithm parameters ----
 // Each parameter gets a control by kind: checkbox (bool), slider (number
-// with _min/_max in the .json), number box (other numbers), text box.
+// with min/max in params.json), number box (other numbers), text box.
 // Changes go to the server, which validates them and answers with the
 // updated list; they apply to the next run and stay out of the file
 // until "Save as default".
@@ -291,7 +291,7 @@ function formatNumber(value) {
 }
 
 function showParams(m) {
-  $("script-select").value = m.name;
+  $("algorithm-select").value = m.name;
   const box = $("params");
   box.innerHTML = "";
   const fields = m.fields || [];
@@ -305,7 +305,7 @@ function showParams(m) {
 function paramControl(f) {
   const row = document.createElement("label");
   row.className = "param" + (f.value !== f.default ? " changed" : "");
-  row.title = `Default (in the .json): ${f.kind === "number" ? formatNumber(f.default) : f.default}`;
+  row.title = `Default (in params.json): ${f.kind === "number" ? formatNumber(f.default) : f.default}`;
   const name = document.createElement("span");
   name.textContent = f.name;
   row.append(name);
@@ -365,7 +365,7 @@ function connect() {
 
 // ---------------------------------------------------------------- controls
 $("graph-select").onchange = (e) => e.target.value && send({ cmd: "load_graph", name: e.target.value });
-$("script-select").onchange = (e) => e.target.value && send({ cmd: "load_script", name: e.target.value });
+$("algorithm-select").onchange = (e) => e.target.value && send({ cmd: "load_algorithm", name: e.target.value });
 $("new-graph").onclick = () => send({ cmd: "new_graph", directed: $("directed").checked });
 $("directed").onchange = (e) => send({ cmd: "set_directed", directed: e.target.checked });
 $("save").onclick = () => {

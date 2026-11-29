@@ -21,7 +21,7 @@ It runs in the browser, served by a small program on your own computer: draw dir
 
 | Version | What it is |
 | --- | --- |
-| `main` | Go version: one executable, web interface, Lua scripts |
+| `main` | Go version: one executable, web interface, algorithms in Lua |
 | [`v2.0-python`](https://github.com/saulopz/grafuria/tree/v2.0-python) | Python version: Tkinter and web interfaces, Lua and Python scripts |
 | [`v1.0`](https://github.com/saulopz/grafuria/tree/v1.0) | The code that accompanies the Nemertea paper (RITA) and the INPI registration |
 
@@ -31,7 +31,7 @@ It runs in the browser, served by a small program on your own computer: draw dir
 
 ### Download
 
-Ready packages for Linux, Windows and macOS are on the [Releases page](https://github.com/saulopz/grafuria/releases). Each `.zip` has the executable, `graphs/` and `scripts/`: unpack it anywhere and run `grafuria` (`grafuria.exe` on Windows). `grafuria --version` tells which version you have.
+Ready packages for Linux, Windows and macOS are on the [Releases page](https://github.com/saulopz/grafuria/releases). Each `.zip` has the executable, `graphs/` and `algorithms/`: unpack it anywhere and run `grafuria` (`grafuria.exe` on Windows). `grafuria --version` tells which version you have.
 
 The executables are not signed, so the system may warn the first time:
 
@@ -46,7 +46,7 @@ You need [Go](https://go.dev/dl/) (the minimum version is in `go.mod`). In the p
 $ go build -o grafuria ./cmd/grafuria
 ```
 
-This creates one executable (`grafuria.exe` on Windows) with the web page inside it. Keep it next to the `graphs/` and `scripts/` folders.
+This creates one executable (`grafuria.exe` on Windows) with the web page inside it. Keep it next to the `graphs/` and `algorithms/` folders.
 
 ### Run
 
@@ -63,12 +63,12 @@ Options:
 | `--no-browser` | do not open the browser |
 | `--port=N` | use this port |
 | `--graphs=DIR` | folder of graph files (default `graphs`) |
-| `--scripts=DIR` | folder of scripts (default `scripts`) |
+| `--algorithms=DIR` | folder of algorithms (default `algorithms`) |
 
-A graph and a script can be chosen in the address, which is handy for classes:
-`http://127.0.0.1:8765/?graph=cube.json&script=tutorial/walk.lua&play=1`.
+A graph and an algorithm can be chosen in the address, which is handy for classes:
+`http://127.0.0.1:8765/?graph=cube.json&algorithm=walk&play=1`.
 
-> **Local use only.** Scripts run code on your computer. Grafuria listens on 127.0.0.1 and accepts only its own page; do not expose it to a network.
+> **Local use only.** Algorithms run code on your computer. Grafuria listens on 127.0.0.1 and accepts only its own page; do not expose it to a network.
 
 ### Using the interface
 
@@ -81,15 +81,15 @@ A graph and a script can be chosen in the address, which is handy for classes:
 | name a vertex / weight an edge | select it and edit in the side panel |
 | zoom / pan | mouse wheel / drag the background |
 
-The side panel opens and saves graphs (into `graphs/`), chooses the script, and controls the run: **Play**, **Pause**, **Stop**, **Clear** and **Speed**. Editing is locked while a script runs.
+The side panel opens and saves graphs (into `graphs/`), chooses the algorithm, and controls the run: **Play**, **Pause**, **Stop**, **Clear** and **Speed**. Editing is locked while an algorithm runs.
 
 ### Headless mode (experiments)
 
-Runs a script many times without interface and prints one tab-separated line per run:
+Runs an algorithm many times without interface and prints one tab-separated line per run:
 
 ```sh
 $ ./grafuria --headless graph=graphs/dodecahedron.json \
-      script=scripts/nemertea/nemertea.lua runs=100 seed=42 > results.tsv
+      algorithm=algorithms/nemertea runs=100 seed=42 > results.tsv
 ```
 
 | Argument | Meaning |
@@ -97,42 +97,50 @@ $ ./grafuria --headless graph=graphs/dodecahedron.json \
 | `runs=N` | number of executions (default 1) |
 | `seed=S` | run *i* uses seed *S+i*. Without it a random base seed is chosen; the seed of every run is always printed, so any run can be repeated |
 | `workers=N` | executions at the same time (default 1). Faster, but parallel runs compete for the processor and distort the measured times: keep 1 when timing matters |
-| `log=#$` | print script log lines with these prefixes (to stderr) |
-| `NAME=VALUE` | override a script parameter from its `.json` file; unknown names are rejected |
+| `log=#$` | print log lines with these prefixes (to stderr) |
+| `NAME=VALUE` | override a parameter from the algorithm's `params.json`; unknown names are rejected |
 
 ---
 
 ## Writing Algorithms
 
-Algorithms are Lua files in `scripts/` (subfolders are fine). Grafuria runs them with [gopher-lua](https://github.com/yuin/gopher-lua), which implements **Lua 5.1**.
+Each algorithm is a folder inside `algorithms/`. The folder name is the algorithm's name:
 
-Scripts receive two objects: `app` (the application and the graph) and `State` (the states). Call methods with `:` (`vertex:get_id()`); positions start at **1**.
+```
+algorithms/
+  nemertea/
+    main.lua       where it starts (required)
+    params.json    its parameters (optional)
+    nbfs.lua       other files: load them with require "nbfs"
+    node.lua
+```
+
+Only folders with a `main.lua` appear in the interface. `require` looks for modules only inside the algorithm's own folder, so an algorithm works wherever Grafuria is started, and the folder can be copied as a whole. Grafuria runs Lua with [gopher-lua](https://github.com/yuin/gopher-lua), which implements **Lua 5.1**.
+
+Algorithms receive two objects: `app` (the application and the graph) and `State` (the states). Call methods with `:` (`vertex:get_id()`); positions start at **1**.
 
 ```lua
 local v = app:get_vertex(1)
 v:set_state(State.ACTIVE)
 app:log("#Visited vertex " .. v:get_id())
 app:step()            -- pause according to the speed
-if app:is_stopped() then return end
 app:set_solved(true)
 ```
 
 The tutorial builds a complete first algorithm step by step.
 
-### Script parameters
+### Parameters
 
-A `.json` file with the same name as the script holds its parameters:
+`params.json` holds the parameters. Each one is an object with its `value`; numbers may also have `min` and `max`:
 
 ```json
 {
-    "deep": 7,
-    "deep_min": 1,
-    "deep_max": 20,
-    "cycle": true
+    "cycle": {"value": true},
+    "deep": {"value": 7, "min": 1, "max": 20}
 }
 ```
 
-Read them with `app:get_var("deep")`. `*_min` / `*_max` are limits and are not passed to the script. In the web interface each parameter gets a control (checkbox, slider when it has `_min`/`_max`, number or text box). Changes apply to the next run and stay out of the file until you press **Save as default**; **Reset** goes back to the file. In headless mode, override them with `NAME=VALUE`.
+Read them with `app:get_var("deep")` (the value only). Values are `true`/`false`, numbers or text. In the web interface each parameter gets a control (checkbox, slider when it has `min`/`max`, number or text box). Changes apply to the next run and stay out of the file until you press **Save as default**; **Reset** goes back to the file. In headless mode, override them with `NAME=VALUE`.
 
 ### `app`
 
@@ -140,10 +148,10 @@ Read them with `app:get_var("deep")`. `*_min` / `*_max` are limits and are not p
 | --- | --- |
 | `log(text)` | writes to the log; the first character is a symbol (`#`, `$`, ...) used to filter |
 | `step()` | pauses according to the speed; call it inside loops |
-| `is_stopped()` | true when Stop was pressed (Stop also interrupts scripts that never ask) |
+| `is_stopped()` | true when Stop was pressed. Optional: Stop interrupts algorithms that never ask; asking lets one end gracefully |
 | `set_solved(bool)` | reports whether the problem was solved |
 | `set_execution_time(seconds)` | reports the time spent |
-| `get_var(name)` | reads a script parameter |
+| `get_var(name)` | reads a parameter |
 | `get_vertex_size()` | number of vertices |
 | `get_vertex(position)` | vertex by position, 1..n (nil outside) |
 | `get_vertex_by_id(id)` | vertex by its id in the file |
@@ -183,13 +191,13 @@ Read them with `app:get_var("deep")`. `*_min` / `*_max` are limits and are not p
 | `State.ACTIVE` | black | part of the answer |
 | `State.INVALID` | orange | discarded |
 
-Errors point to the script line (`walk.lua:12: ...`) and appear in the log.
+Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the log.
 
 ---
 
 ## Examples
 
-* `scripts/`: BFS, DFS, a brute force Hamiltonian cycle search, the Nemertea algorithm (`scripts/nemertea/`) and the tutorial walk (`scripts/tutorial/`).
+* `algorithms/`: `bfs`, `dfs`, `path`, a brute force Hamiltonian cycle search (`hamilton-brute`), the Nemertea algorithm (`nemertea`) and the tutorial walk (`walk`).
 * `graphs/`: test graphs, most of them classics. "Cycle" and "path" say whether the graph has a Hamiltonian cycle / path (checked by exhaustive search, except where a reference is given).
 
 | File | Vertices | Cycle | Path | Why it is here |
@@ -237,8 +245,8 @@ Errors point to the script line (`walk.lua:12: ...`) and appear in the log.
 ```
 cmd/grafuria/       the program (web interface and headless mode)
 internal/graph/     graph model and JSON files
-internal/script/    Lua scripts (gopher-lua)
-internal/session/   loaded graph and script, play/pause/stop/speed, editing
+internal/algorithm/ algorithm folders, params.json, Lua (gopher-lua)
+internal/session/   loaded graph and algorithm, play/pause/stop/speed, editing
 internal/server/    HTTP and the WebSocket protocol
 internal/headless/  batch runs without interface
 web/static/         the page (embedded in the executable by assets.go)
@@ -246,7 +254,7 @@ docs/               tutorial (also embedded)
 tests/conformance/  protocol conformance suite (Python)
 ```
 
-While a script runs, only its goroutine touches the graph; every change is sent with its new state, so the server never reads the graph concurrently.
+While an algorithm runs, only its goroutine touches the graph; every change is sent with its new state, so the server never reads the graph concurrently.
 
 ### Tests
 

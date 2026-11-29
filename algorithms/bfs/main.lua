@@ -1,5 +1,3 @@
-dofile("scripts/globals.lua")
-
 --- Represents a node in a tree structure.
 --- 
 --- A Node is used to store a reference to a vertex and the edge

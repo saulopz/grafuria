@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds Grafuria for every supported system and packs each one in a zip
-# with the folders it needs (graphs/, scripts/) and the README and LICENSE.
+# with the folders it needs (graphs/, algorithms/) and the README and LICENSE.
 #
 #   ci/build-release.sh v3.0.0        -> dist/grafuria-v3.0.0-<os>-<arch>.zip
 #
@@ -24,7 +24,7 @@ for target in $TARGETS; do
     CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
         -ldflags "-s -w -X main.version=$VERSION" \
         -o "dist/$name/$exe" ./cmd/grafuria
-    cp -R graphs scripts README.md LICENSE "dist/$name/"
+    cp -R graphs algorithms README.md LICENSE "dist/$name/"
     (cd dist && zip -qr "$name.zip" "$name")
     rm -rf "dist/$name"
     echo "dist/$name.zip"

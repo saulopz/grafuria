@@ -1,13 +1,13 @@
-// Package headless runs a script many times over a graph, without
+// Package headless runs an algorithm many times over a graph, without
 // interface, and prints one tab-separated line per run:
 //
 //	grafuria --headless graph=graphs/dodecahedron.json \
-//	    script=scripts/nemertea/nemertea.lua runs=100 seed=42 deep=9
+//	    algorithm=algorithms/nemertea runs=100 seed=42 deep=9
 //
 // Arguments (NAME=VALUE):
 //
 //	graph=PATH     graph file (required)
-//	script=PATH    Lua script (required)
+//	algorithm=DIR  algorithm folder, with main.lua (required)
 //	runs=N         number of executions (default 1)
 //	seed=S         base seed; run i uses S+i. Without it a random base seed
 //	               is chosen. The seed of every run is always printed, so
@@ -15,9 +15,9 @@
 //	workers=N      runs at the same time (default 1). More workers finish
 //	               sooner but compete for the processor, which distorts the
 //	               measured times: keep 1 when timing matters.
-//	log=SYMBOLS    print script log lines starting with these symbols to
+//	log=SYMBOLS    print log lines starting with these symbols to
 //	               stderr (e.g. log=#$)
-//	NAME=VALUE     overrides a script parameter (from the script's .json)
+//	NAME=VALUE     overrides a parameter (from the algorithm's params.json)
 //
 // The output format is the same as the Python version of Grafuria.
 package headless
@@ -36,21 +36,21 @@ import (
 	"sync"
 	"time"
 
+	"github.com/saulopz/grafuria/internal/algorithm"
 	"github.com/saulopz/grafuria/internal/graph"
-	"github.com/saulopz/grafuria/internal/script"
 )
 
 // Usage is printed when the arguments are wrong.
-const Usage = `usage: grafuria --headless graph=PATH script=PATH [runs=N] [seed=S] [workers=N] [log=SYMBOLS] [NAME=VALUE ...]`
+const Usage = `usage: grafuria --headless graph=PATH algorithm=DIR [runs=N] [seed=S] [workers=N] [log=SYMBOLS] [NAME=VALUE ...]`
 
 // Options of a batch of runs.
 type Options struct {
-	Graph, Script string
-	Runs          int
-	BaseSeed      int64
-	Workers       int
-	LogSymbols    string
-	Params        map[string]any
+	Graph, Algorithm string
+	Runs             int
+	BaseSeed         int64
+	Workers          int
+	LogSymbols       string
+	Params           map[string]any
 }
 
 // Result of one run.
@@ -58,7 +58,7 @@ type Result struct {
 	Run           int
 	Seed          int64
 	Solved        bool
-	ScriptTime    *float64 // nil if the script did not report it
+	ScriptTime    *float64 // nil if the algorithm did not report it
 	WallTime      float64
 	Error         string
 	FinalVertices map[int]graph.State // for tests: state of every vertex at the end
@@ -100,13 +100,16 @@ func Parse(args []string) (Options, error) {
 		}
 		values[key] = value
 	}
-	opts := Options{Graph: values["graph"], Script: values["script"], Runs: 1, Workers: 1,
+	opts := Options{Graph: values["graph"], Algorithm: values["algorithm"], Runs: 1, Workers: 1,
 		LogSymbols: values["log"]}
-	if opts.Graph == "" || opts.Script == "" {
-		return opts, errors.New("graph= and script= are required")
+	if opts.Graph == "" || opts.Algorithm == "" {
+		return opts, errors.New("graph= and algorithm= are required")
 	}
 	delete(values, "graph")
-	delete(values, "script")
+	delete(values, "algorithm")
+	if !algorithm.IsAlgorithm(opts.Algorithm) {
+		return opts, fmt.Errorf("%s is not an algorithm folder (it needs a %s)", opts.Algorithm, algorithm.MainFile)
+	}
 	delete(values, "log")
 	for key, target := range map[string]*int{"runs": &opts.Runs, "workers": &opts.Workers} {
 		if text, ok := values[key]; ok {
@@ -129,7 +132,7 @@ func Parse(args []string) (Options, error) {
 		opts.BaseSeed = rand.Int63n(1 << 31)
 	}
 
-	params, err := script.LoadParameters(opts.Script)
+	params, err := algorithm.LoadParameters(opts.Algorithm)
 	if err != nil {
 		return opts, err
 	}
@@ -144,7 +147,7 @@ func Parse(args []string) (Options, error) {
 			if list == "" {
 				list = "none"
 			}
-			return opts, fmt.Errorf("unknown parameter '%s'. Script parameters: %s", key, list)
+			return opts, fmt.Errorf("unknown parameter '%s'. Parameters of the algorithm: %s", key, list)
 		}
 		params[key] = parseValue(text)
 	}
@@ -202,7 +205,7 @@ func RunAll(opts Options, logOut io.Writer, emit func(Result)) {
 	}
 }
 
-// RunOnce loads a fresh graph and runs the script once.
+// RunOnce loads a fresh graph and runs the algorithm once.
 func RunOnce(opts Options, run int, logOut io.Writer, logMu *sync.Mutex) Result {
 	seed := opts.BaseSeed + int64(run)
 	r := Result{Run: run, Seed: seed}
@@ -214,7 +217,7 @@ func RunOnce(opts Options, run int, logOut io.Writer, logMu *sync.Mutex) Result 
 	}
 	g.ShuffleEdges(rand.New(rand.NewSource(seed))) // as the interface does on load
 	h := &host{params: opts.Params, symbols: opts.LogSymbols, out: logOut, mu: logMu}
-	err = script.Run(context.Background(), opts.Script, g, h, seed)
+	err = algorithm.Run(context.Background(), opts.Algorithm, g, h, seed)
 	r.WallTime = time.Since(start).Seconds()
 	if err != nil {
 		r.Error = strings.SplitN(err.Error(), "\n", 2)[0]
@@ -238,8 +241,8 @@ func header(opts Options) string {
 		params = append(params, name+"="+pyString(opts.Params[name]))
 	}
 	graphName := strings.TrimSuffix(filepath.Base(opts.Graph), filepath.Ext(opts.Graph))
-	return fmt.Sprintf("# graph=%s script=%s runs=%d base_seed=%d %s",
-		graphName, filepath.Base(opts.Script), opts.Runs, opts.BaseSeed, strings.Join(params, " "))
+	return fmt.Sprintf("# graph=%s algorithm=%s runs=%d base_seed=%d %s",
+		graphName, filepath.Base(filepath.Clean(opts.Algorithm)), opts.Runs, opts.BaseSeed, strings.Join(params, " "))
 }
 
 func line(r Result) string {
@@ -266,7 +269,7 @@ func pyString(v any) string {
 	return fmt.Sprint(v)
 }
 
-// host is the script host of the headless mode: no animation, no pauses.
+// host is the algorithm host of the headless mode: no animation, no pauses.
 type host struct {
 	params  map[string]any
 	symbols string

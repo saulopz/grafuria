@@ -13,10 +13,10 @@ Without GRAFURIA_SERVER, the Go server of this project is built with
 `go build` and used. The command must accept these options and print a
 line containing the address:
 
-    --no-browser --graphs=DIR --scripts=DIR
+    --no-browser --graphs=DIR --algorithms=DIR
     "... http://127.0.0.1:PORT/ ..."
 
-The tests work on temporary copies of graphs/ and scripts/, so they
+The tests work on temporary copies of graphs/ and algorithms/, so they
 never write to the project folders.
 """
 
@@ -63,42 +63,41 @@ ECHO_LUA = (
     ' .. " label=" .. tostring(app:get_var("label")) .. " rate=" .. tostring(app:get_var("rate")))\n'
 )
 ECHO_JSON = """{
-    "cycle": true,
-    "depth": 7,
-    "depth_min": 1,
-    "depth_max": 20,
-    "label": "x",
-    "rate": 0.5,
-    "rate_min": 0,
-    "rate_max": 1
+    "cycle": {"value": true},
+    "depth": {"value": 7, "min": 1, "max": 20},
+    "label": {"value": "x"},
+    "rate": {"value": 0.5, "min": 0, "max": 1}
 }
 """
 
 
 class Server:
-    """Starts the server under test with temporary graphs/ and scripts/."""
+    """Starts the server under test with temporary graphs/ and algorithms/."""
 
     def __init__(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.graphs = os.path.join(self.tmp.name, "graphs")
-        self.scripts = os.path.join(self.tmp.name, "scripts")
+        self.algorithms = os.path.join(self.tmp.name, "algorithms")
         shutil.copytree(os.path.join(ROOT, "graphs"), self.graphs)
-        shutil.copytree(os.path.join(ROOT, "scripts"), self.scripts,
-                        ignore=shutil.ignore_patterns("__pycache__"))
-        os.makedirs(os.path.join(self.scripts, "conformance"))
-        with open(os.path.join(self.scripts, "conformance", "broken.lua"), "w") as f:
-            f.write(BROKEN_LUA)
-        with open(os.path.join(self.scripts, "conformance", "echo.lua"), "w") as f:
-            f.write(ECHO_LUA)
-        with open(os.path.join(self.scripts, "conformance", "echo.json"), "w") as f:
-            f.write(ECHO_JSON)
+        shutil.copytree(os.path.join(ROOT, "algorithms"), self.algorithms)
+        self.write("broken", "main.lua", BROKEN_LUA)
+        self.write("echo", "main.lua", ECHO_LUA)
+        self.write("echo", "params.json", ECHO_JSON)
+        os.makedirs(os.path.join(self.algorithms, "no-main"))  # not an algorithm
         command = shlex.split(os.environ.get("GRAFURIA_SERVER") or default_server())
-        command += ["--no-browser", f"--graphs={self.graphs}", f"--scripts={self.scripts}"]
-        # cwd is the project: Lua scripts use dofile("scripts/...").
+        if os.path.exists(os.path.join(ROOT, command[0])):  # relative to the project
+            command[0] = os.path.join(ROOT, command[0])
+        command += ["--no-browser", f"--graphs={self.graphs}", f"--algorithms={self.algorithms}"]
+        # Another folder as cwd: algorithms must not depend on where Grafuria runs.
         self.process = subprocess.Popen(
-            command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+            command, cwd=self.tmp.name, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
         )
         self.url = self._read_address()
+
+    def write(self, algorithm: str, file: str, content: str) -> None:
+        os.makedirs(os.path.join(self.algorithms, algorithm), exist_ok=True)
+        with open(os.path.join(self.algorithms, algorithm, file), "w") as f:
+            f.write(content)
 
     def _read_address(self) -> str:
         lines: queue.Queue = queue.Queue()
@@ -251,14 +250,16 @@ class TestFreshServer(ConformanceBase):
         self.assertEqual(greeting[0]["type"], "files")
         files = greeting[0]
         self.assertIn("dodecahedron.json", files["graphs"])
-        self.assertIn("nemertea/nemertea.lua", files["scripts"])  # subfolders use "/"
-        self.assertIn("tutorial/walk.lua", files["scripts"])
+        self.assertIn("nemertea", files["algorithms"])  # algorithm folders
+        self.assertIn("walk", files["algorithms"])
+        self.assertNotIn("no-main", files["algorithms"])  # a folder without main.lua
+        self.assertEqual(files["algorithms"], sorted(files["algorithms"]))
         self.assertEqual(files["graphs"], sorted(files["graphs"]))
         self.assertNotIn("graph", [m["type"] for m in greeting])
         status = greeting[-1]
         self.assertEqual((status["running"], status["paused"], status["speed"]), (False, False, 10))
 
-    def test_play_without_graph_and_script_is_an_error(self):
+    def test_play_without_graph_and_algorithm_is_an_error(self):
         c = self.client()
         self.assertIn("graph", c.cmd("error", cmd="play")["message"])
 
@@ -298,14 +299,15 @@ class TestSecurity(ConformanceBase):
             c.ws.recv(timeout=TIMEOUT)
         c.close()
 
-    def test_only_files_inside_graphs_and_scripts(self):
+    def test_only_files_inside_graphs_and_algorithms(self):
         c = self.client()
         outside = ["../README.md", "/etc/passwd", "../src/grafuria/cli.py"]
-        # Each name escapes its own folder (from graphs/, ../scripts/ is outside).
-        for name in outside + ["../scripts/bfs.lua"]:
+        # Each name escapes its own folder (from graphs/, ../algorithms/ is outside).
+        for name in outside + ["../algorithms/bfs/main.lua"]:
             self.assertEqual(c.cmd("error", cmd="load_graph", name=name)["type"], "error", name)
-        for name in outside + ["../graphs/cube.json"]:
-            self.assertEqual(c.cmd("error", cmd="load_script", name=name)["type"], "error", name)
+        # Only plain names of algorithm folders.
+        for name in outside + ["../graphs", "..", ".", "nemertea/main.lua", "nemertea/nbfs.lua", "no-main", ""]:
+            self.assertEqual(c.cmd("error", cmd="load_algorithm", name=name)["type"], "error", name)
 
     def test_save_only_plain_names(self):
         c = self.client()
@@ -321,8 +323,8 @@ class TestRunning(ConformanceBase):
         graph = c.cmd("graph", cmd="load_graph", name="dodecahedron.json")
         self.assertEqual(len(graph["graph"]["vertex"]), 20)
         self.assertEqual(graph["name"], "dodecahedron.json")
-        script = c.cmd("script", cmd="load_script", name="nemertea/nemertea.lua")
-        self.assertEqual(script["params"], {"cycle": True, "deep": 7})  # without _min/_max
+        algo = c.cmd("algorithm", cmd="load_algorithm", name="nemertea")
+        self.assertEqual(algo["params"], {"cycle": True, "deep": 7})  # without the limits
         c.send(cmd="play")
         messages = c.until("finished")
         self.assertTrue(messages[-1]["solved"])
@@ -336,7 +338,7 @@ class TestRunning(ConformanceBase):
     def test_brute_force_on_petersen_is_not_solved(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="petersen.json")
-        c.cmd("script", cmd="load_script", name="hamilton_brute.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="hamilton-brute")
         c.send(cmd="play")
         self.assertFalse(c.until("finished")[-1]["solved"])
         c.until("status")
@@ -344,7 +346,7 @@ class TestRunning(ConformanceBase):
     def test_logs_carry_symbols_and_system_flag(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="cube.json")
-        c.cmd("script", cmd="load_script", name="tutorial/walk.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="walk")
         c.send(cmd="play")
         messages = c.until("finished")
         lines = [line for m in messages if m["type"] == "log" for line in m["lines"]]
@@ -352,23 +354,23 @@ class TestRunning(ConformanceBase):
         self.assertTrue(lines[-1]["text"].startswith("#Visited"))
         c.until("status")
 
-    def test_script_error_is_a_system_log_with_file_and_line(self):
+    def test_lua_error_is_a_system_log_with_file_and_line(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="cube.json")
-        c.cmd("script", cmd="load_script", name="conformance/broken.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="broken")
         c.send(cmd="play")
         messages = c.until("finished")
         self.assertFalse(messages[-1]["solved"])
         lines = [line for m in messages if m["type"] == "log" for line in m["lines"]]
         errors = [l for l in lines if l["system"]]
         self.assertTrue(errors, "no system log for the error")
-        self.assertIn("broken.lua:3:", errors[-1]["text"])
+        self.assertIn("broken/main.lua:3:", errors[-1]["text"])
         c.until("status")
 
     def test_pause_resume_stop_and_speed(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="king-30x30.json")
-        c.cmd("script", cmd="load_script", name="nemertea/nemertea.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="nemertea")
         self.assertEqual(c.cmd("status", cmd="speed", value=0)["speed"], 1)  # clamped
         self.assertEqual(c.cmd("status", cmd="speed", value=99)["speed"], 10)
         self.assertEqual(c.cmd("status", cmd="speed", value=7)["speed"], 7)
@@ -392,7 +394,7 @@ class TestRunning(ConformanceBase):
     def test_clear_resets_states(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="cube.json")
-        c.cmd("script", cmd="load_script", name="hamilton_brute.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="hamilton-brute")
         c.send(cmd="play")
         c.until("finished")
         c.until("status")
@@ -407,23 +409,22 @@ class TestRunning(ConformanceBase):
         self.assertTrue(vertices)  # it runs again from a clean graph
         c.until("status")
 
-    def test_new_page_receives_current_graph_and_script(self):
+    def test_new_page_receives_current_graph_and_algorithm(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="cube.json")
-        c.cmd("script", cmd="load_script", name="tutorial/walk.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="walk")
         with self.server.client() as other:
             greeting = {m["type"]: m for m in other.until("status")}
         self.assertEqual(greeting["graph"]["name"], "cube.json")
-        self.assertEqual(greeting["script"]["name"], "tutorial/walk.lua")
-        self.assertEqual(greeting["script"]["params"], {"start": -1})
+        self.assertEqual(greeting["algorithm"]["name"], "walk")
+        self.assertEqual(greeting["algorithm"]["params"], {"start": -1})
 
 
 class TestParameters(ConformanceBase):
     """Script parameters changed from the interface."""
 
     def setUp(self):
-        with open(os.path.join(self.server.scripts, "conformance", "echo.json"), "w") as f:
-            f.write(ECHO_JSON)
+        self.server.write("echo", "params.json", ECHO_JSON)
 
     def run_echo(self, c) -> str:
         c.send(cmd="play")
@@ -434,10 +435,10 @@ class TestParameters(ConformanceBase):
 
     def test_fields_keep_file_order_kinds_and_limits(self):
         c = self.client()
-        script = c.cmd("script", cmd="load_script", name="conformance/echo.lua")
-        self.assertEqual(script["params"], {"cycle": True, "depth": 7, "label": "x", "rate": 0.5})
-        self.assertFalse(script["modified"])
-        fields = script["fields"]
+        algo = c.cmd("algorithm", cmd="load_algorithm", name="echo")
+        self.assertEqual(algo["params"], {"cycle": True, "depth": 7, "label": "x", "rate": 0.5})
+        self.assertFalse(algo["modified"])
+        fields = algo["fields"]
         self.assertEqual([f["name"] for f in fields], ["cycle", "depth", "label", "rate"])
         self.assertEqual([f["kind"] for f in fields], ["bool", "number", "text", "number"])
         depth, rate = fields[1], fields[3]
@@ -449,60 +450,60 @@ class TestParameters(ConformanceBase):
     def test_changes_apply_to_the_next_run_and_reach_every_page(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="cube.json")
-        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="echo")
         self.assertEqual(self.run_echo(c), "depth=7 cycle=true label=x rate=0.5")
         with self.server.client() as other:
             other.until("status")
             c.send(cmd="set_param", name="depth", value=12)
-            self.assertEqual(other.until("script")[-1]["params"]["depth"], 12)
-        c.until("script")
-        c.cmd("script", cmd="set_param", name="cycle", value=False)
-        c.cmd("script", cmd="set_param", name="label", value="hello")
-        script = c.cmd("script", cmd="set_param", name="rate", value="0.25")  # text from a number box
-        self.assertTrue(script["modified"])
+            self.assertEqual(other.until("algorithm")[-1]["params"]["depth"], 12)
+        c.until("algorithm")
+        c.cmd("algorithm", cmd="set_param", name="cycle", value=False)
+        c.cmd("algorithm", cmd="set_param", name="label", value="hello")
+        algo = c.cmd("algorithm", cmd="set_param", name="rate", value="0.25")  # text from a number box
+        self.assertTrue(algo["modified"])
         self.assertEqual(self.run_echo(c), "depth=12 cycle=false label=hello rate=0.25")
-        reset = c.cmd("script", cmd="reset_params")
+        reset = c.cmd("algorithm", cmd="reset_params")
         self.assertFalse(reset["modified"])
         self.assertEqual(self.run_echo(c), "depth=7 cycle=true label=x rate=0.5")
 
     def test_back_to_the_file_value_is_not_a_change(self):
         c = self.client()
-        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
-        self.assertTrue(c.cmd("script", cmd="set_param", name="depth", value=3)["modified"])
-        self.assertFalse(c.cmd("script", cmd="set_param", name="depth", value=7)["modified"])
+        c.cmd("algorithm", cmd="load_algorithm", name="echo")
+        self.assertTrue(c.cmd("algorithm", cmd="set_param", name="depth", value=3)["modified"])
+        self.assertFalse(c.cmd("algorithm", cmd="set_param", name="depth", value=7)["modified"])
 
     def test_invalid_values_are_refused(self):
         c = self.client()
-        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="echo")
         for name, value in [("depth", 21), ("depth", 0), ("depth", 2.5), ("depth", "abc"),
                             ("cycle", "yes"), ("label", 3), ("rate", 1.5), ("nope", 1)]:
             with self.subTest(name=name, value=value):
                 self.assertIn("message", c.cmd("error", cmd="set_param", name=name, value=value))
-        self.assertFalse(c.cmd("script", cmd="load_script", name="conformance/echo.lua")["modified"])
+        self.assertFalse(c.cmd("algorithm", cmd="load_algorithm", name="echo")["modified"])
 
-    def test_loading_a_script_forgets_the_changes(self):
+    def test_loading_an_algorithm_forgets_the_changes(self):
         c = self.client()
-        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
-        c.cmd("script", cmd="set_param", name="depth", value=3)
-        c.cmd("script", cmd="load_script", name="tutorial/walk.lua")
-        script = c.cmd("script", cmd="load_script", name="conformance/echo.lua")
-        self.assertEqual(script["params"]["depth"], 7)
+        c.cmd("algorithm", cmd="load_algorithm", name="echo")
+        c.cmd("algorithm", cmd="set_param", name="depth", value=3)
+        c.cmd("algorithm", cmd="load_algorithm", name="walk")
+        algo = c.cmd("algorithm", cmd="load_algorithm", name="echo")
+        self.assertEqual(algo["params"]["depth"], 7)
 
     def test_save_as_default_writes_the_json(self):
         c = self.client()
-        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
-        c.cmd("script", cmd="set_param", name="depth", value=9)
-        c.cmd("script", cmd="set_param", name="cycle", value=False)
+        c.cmd("algorithm", cmd="load_algorithm", name="echo")
+        c.cmd("algorithm", cmd="set_param", name="depth", value=9)
+        c.cmd("algorithm", cmd="set_param", name="cycle", value=False)
         c.send(cmd="save_params")
         messages = c.until("params_saved")
-        self.assertEqual(messages[-1]["file"], "echo.json")
-        script = [m for m in messages if m["type"] == "script"][-1]
-        self.assertFalse(script["modified"])
-        self.assertEqual(script["params"]["depth"], 9)
-        with open(os.path.join(self.server.scripts, "conformance", "echo.json")) as f:
+        self.assertEqual(messages[-1]["file"], "echo/params.json")
+        algo = [m for m in messages if m["type"] == "algorithm"][-1]
+        self.assertFalse(algo["modified"])
+        self.assertEqual(algo["params"]["depth"], 9)
+        with open(os.path.join(self.server.algorithms, "echo", "params.json")) as f:
             saved = f.read()
-        self.assertEqual(saved, ECHO_JSON.replace('"depth": 7', '"depth": 9')
-                         .replace('"cycle": true', '"cycle": false'))
+        self.assertEqual(saved, ECHO_JSON.replace('"depth": {"value": 7', '"depth": {"value": 9')
+                         .replace('"cycle": {"value": true}', '"cycle": {"value": false}'))
 
 
 class TestEditing(ConformanceBase):
@@ -535,7 +536,7 @@ class TestEditing(ConformanceBase):
         self.assertIn(2.5, [e["weight"] for e in data["edge"]])
         loaded = c.cmd("graph", cmd="load_graph", name="triangle_test.json")
         self.assertEqual(len(loaded["graph"]["edge"]), 3)
-        c.cmd("script", cmd="load_script", name="hamilton_brute.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="hamilton-brute")
         c.send(cmd="play")
         self.assertTrue(c.until("finished")[-1]["solved"])
         c.until("status")
@@ -577,10 +578,10 @@ class TestEditing(ConformanceBase):
     def test_no_editing_while_running(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="king-30x30.json")
-        c.cmd("script", cmd="load_script", name="nemertea/nemertea.lua")
+        c.cmd("algorithm", cmd="load_algorithm", name="nemertea")
         c.cmd("status", cmd="speed", value=6)
         c.cmd("status", cmd="play")
-        self.assertIn("Stop the script", c.cmd("error", cmd="add_vertex", x=1, y=1)["message"])
+        self.assertIn("Stop the algorithm", c.cmd("error", cmd="add_vertex", x=1, y=1)["message"])
         c.stop_and_settle()
         c.cmd("status", cmd="speed", value=10)
 

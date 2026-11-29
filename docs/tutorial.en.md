@@ -15,7 +15,7 @@ This tutorial has two parts:
 
 ## 1. Install and open
 
-Grafuria is **a single program**, `grafuria` (on Windows, `grafuria.exe`). It must stay in the same folder as the `graphs/` (graphs) and `scripts/` (algorithms) folders.
+Grafuria is **a single program**, `grafuria` (on Windows, `grafuria.exe`). It must stay in the same folder as the `graphs/` (graphs) and `algorithms/` (algorithms) folders.
 
 The easiest way is to download the ready package for your system from the [Releases page](https://github.com/saulopz/grafuria/releases) and unpack it anywhere. It already has the program and both folders.
 
@@ -64,7 +64,7 @@ To close it, go back to the terminal and press **Ctrl+C**.
 ## 3. Run a ready-made algorithm
 
 1. In **Graph → Open**, choose `dodecahedron.json`.
-2. In **Run → Script**, choose `nemertea/nemertea.lua`.
+2. In **Run → Algorithm**, choose `nemertea`.
 3. Press **Play**.
 
 Too fast? Drag **Speed** to 5 or 6 and press **Play** again. Now you can follow it:
@@ -106,7 +106,7 @@ In **View → Log symbols** you choose which symbols are shown. With `#$`, both 
 You can open Grafuria with a graph and an algorithm already chosen, through the address:
 
 ```
-http://127.0.0.1:8765/?graph=dodecahedron.json&script=nemertea/nemertea.lua&play=1
+http://127.0.0.1:8765/?graph=dodecahedron.json&algorithm=nemertea&play=1
 ```
 
 `play=1` starts the run right away.
@@ -152,21 +152,23 @@ It is "greedy" because it takes the first free neighbour it finds, without think
 
 ### Where algorithms live
 
-In the `scripts/` folder. Each algorithm is a `.lua` or `.py` file.
+In the `algorithms/` folder. Each algorithm is **a folder**, and the folder name is the algorithm's name.
 
-The algorithm of this tutorial is ready in `scripts/tutorial/`:
+The algorithm of this tutorial is ready in `algorithms/walk/`:
 
-- `walk.lua`: the algorithm;
-- `walk.json`: the **parameters** (same name as the script).
+- `main.lua`: the code, where the algorithm starts;
+- `params.json`: the **parameters**.
+
+To create your own, make a new folder inside `algorithms/` with a `main.lua`. It shows in the list as soon as you reload the page. Bigger algorithms can have other `.lua` files in the same folder and load them with `require "name"` (see Nemertea: `algorithms/nemertea/`).
 
 ### The code, piece by piece
 
-Grafuria gives your script two ready objects:
+Grafuria gives your algorithm two ready objects:
 
 - **`app`**: Grafuria itself. Gives access to the graph, the log, the speed.
 - **`State`**: the states (`State.NONE`, `State.TESTING`, `State.ACTIVE`, `State.INVALID`).
 
-**Choose where to start.** The `start` parameter comes from `walk.json`. If it is `-1`, we pick a random vertex:
+**Choose where to start.** The `start` parameter comes from `params.json`. If it is `-1`, we pick a random vertex:
 
 ```lua
 local start
@@ -222,7 +224,7 @@ end
 Two calls deserve attention:
 
 - **`app:step()`** makes the pause that lets you **see** the algorithm work. The lower the speed, the longer the pause.
-- **`app:is_stopped()`** becomes true when someone presses **Stop**. If the loop does not ask, Grafuria interrupts the script by force, in the middle of whatever it is doing. By asking, your script can end properly: log how far it got, for example.
+- **`app:is_stopped()`** becomes true when someone presses **Stop**. If the loop does not ask, Grafuria interrupts the algorithm by force, in the middle of whatever it is doing. By asking, your algorithm can end properly: log how far it got, for example.
 
 **The result:**
 
@@ -237,7 +239,7 @@ app:set_solved(visited == total)
 ### Running it
 
 1. Open `cube.json`.
-2. Choose the script `tutorial/walk.lua`.
+2. Choose the algorithm `walk`.
 3. Press **Play** a few times. Each run starts at a random vertex.
 
 ![The walk visited all 8 vertices of the cube](img/walk.png)
@@ -253,48 +255,49 @@ Note that methods are called with a **colon**: `vertex:get_id()`, not `vertex.ge
 In Lua, `:` hands the object itself to the method. With `.`, the method is called "without an owner" and does not know which vertex it is about. It is the most common mistake of Lua beginners, and Grafuria says so clearly:
 
 ```
-walk.lua:15: Vertex method called without the object: use ':' as in vertex:get_id()
+walk/main.lua:15: Vertex method called without the object: use ':' as in vertex:get_id()
 ```
 
 And remember: in Lua, positions start at **1**. `app:get_vertex(1)` is the first vertex; `app:get_vertex(0)` does not exist and returns `nil`.
 
 ### Parameters
 
-The file `walk.json` has the same name as the script and holds the parameters:
+The file `params.json` holds the parameters. Each parameter has its `value`:
 
 ```json
 {
-    "start": -1
+    "start": {"value": -1}
 }
 ```
 
-The script reads it with `app:get_var("start")`. Change `-1` to a vertex id (for example `1`) and the walk always starts there.
+The algorithm reads it with `app:get_var("start")`, which gives just the value. Change `-1` to a vertex id (for example `1`) and the walk always starts there.
 
-A numeric parameter can have limits, with `_min` and `_max`:
+A numeric parameter can have limits, with `min` and `max` (both together):
 
 ```json
 {
-    "deep": 7,
-    "deep_min": 1,
-    "deep_max": 20
+    "cycle": {"value": true},
+    "deep": {"value": 7, "min": 1, "max": 20}
 }
 ```
+
+If the file has a mistake (a value out of the limits, a misspelled field), Grafuria says which parameter and what is wrong.
 
 In the **Parameters** panel, each parameter becomes a control:
 
 - `true`/`false`: a checkbox.
-- a number with `_min` and `_max`: a slider between the limits.
+- a number with `min` and `max`: a slider between the limits.
 - another number: a number box.
 - text: a text box.
 
-A change applies from the next **Play** on (if the script is running, the current run keeps the old values). The server checks each value: out of the limits, or fractional when the limits are whole numbers, it refuses and says so in the status bar.
+A change applies from the next **Play** on (if the algorithm is running, the current run keeps the old values). The server checks each value: out of the limits, or fractional when the limits are whole numbers, it refuses and says so in the status bar.
 
-What you change there **does not touch the file**: a `•` next to the name marks what differs from the `.json`. Two buttons take care of that:
+What you change there **does not touch the file**: a `•` next to the name marks what differs from `params.json`. Two buttons take care of that:
 
-- **Reset**: goes back to the values in the `.json`.
-- **Save as default**: writes the current values to the `.json` (keeping the order and the limits).
+- **Reset**: goes back to the values in `params.json`.
+- **Save as default**: writes the current values to `params.json` (keeping the order and the limits).
 
-Choosing another script also drops the changes that were not saved.
+Choosing another algorithm also drops the changes that were not saved.
 
 ---
 
@@ -302,7 +305,7 @@ Choosing another script also drops the changes that were not saved.
 
 **1. Path or cycle?**
 Run the walk several times on `petersen.json`. Sometimes it says **✓ Solved**. But the Petersen graph **has no Hamiltonian cycle**! The walk finds *paths*, not *cycles*.
-Change the end of the script so it only counts as solved if, besides visiting everything, the last vertex is a neighbour of the first. Hint: `current:is_connected(start)`.
+Change the end of `main.lua` so it only counts as solved if, besides visiting everything, the last vertex is a neighbour of the first. Hint: `current:is_connected(start)`.
 
 **2. A better choice**
 Instead of the first free neighbour, go to the free neighbour that has the **fewest free neighbours** (Warnsdorff's rule, famous in the knight's tour problem).
@@ -314,12 +317,12 @@ Hint: `os.clock()` returns the processor time in seconds.
 
 **4. Go back**
 When the walk gets stuck, it gives up. What if it went back one step and tried another neighbour? That is **backtracking**.
-After trying, compare with `scripts/hamilton_brute.lua`.
+After trying, compare with `algorithms/hamilton-brute/main.lua`.
 
 **To compare versions over many runs**, Grafuria runs without a window and prints a table:
 
 ```sh
-./grafuria --headless graph=graphs/knight-4x4.json script=scripts/tutorial/walk.lua runs=100 seed=1
+./grafuria --headless graph=graphs/knight-4x4.json algorithm=algorithms/walk runs=100 seed=1
 ```
 
 ---
@@ -335,7 +338,7 @@ After trying, compare with `scripts/hamilton_brute.lua`.
 | `is_stopped()` | true if **Stop** was pressed |
 | `set_solved(bool)` | reports whether it solved |
 | `set_execution_time(seconds)` | reports the time spent |
-| `get_var(name)` | reads a parameter from the `.json` |
+| `get_var(name)` | reads a parameter from `params.json` |
 | `get_vertex_size()` | number of vertices |
 | `get_vertex(position)` | vertex by position, from 1 to n |
 | `get_vertex_by_id(id)` | vertex by its id in the file |
@@ -369,12 +372,13 @@ After trying, compare with `scripts/hamilton_brute.lua`.
 
 ## 8. When something goes wrong
 
-- **"Choose a graph and a script first."**: the graph or the script is missing.
-- **Script error**: the message shows in the log, in italics, with the file and line of the problem.
+- **"Choose a graph and an algorithm first."**: the graph or the algorithm is missing.
+- **Algorithm error**: the message shows in the log, in italics, with the file and line of the problem.
 - **"method called without the object: use ':'"**: replace `.` with `:` in the call (`vertex:get_id()`).
 - **Unexpected `nil`**: check positions. In Lua they start at 1.
-- **My script is not in the list**: it must be inside the `scripts/` folder.
-- **I changed the script and nothing changed**: save the file and press **Play** again.
+- **My algorithm is not in the list**: it must be a folder inside `algorithms/`, with a `main.lua` file. Then reload the page.
+- **`module x not found`**: `require "x"` looks for `x.lua` only in the algorithm's own folder.
+- **I changed the code and nothing changed**: save the file and press **Play** again.
 - **Port 8765 is busy**: Grafuria uses the next free one. The right address shows in the terminal.
 
 The full reference is in the [project README](https://github.com/saulopz/grafuria#readme).

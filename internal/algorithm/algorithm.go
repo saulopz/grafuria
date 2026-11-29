@@ -1,6 +1,12 @@
-// Package script runs Lua scripts over a graph with gopher-lua (Lua 5.1).
+// Package algorithm runs algorithms written in Lua over a graph, with
+// gopher-lua (Lua 5.1).
 //
-// Scripts see the same API as in the Python version of Grafuria:
+// An algorithm is a folder: main.lua is where it starts, params.json
+// (optional) holds its parameters, and any other .lua file in the folder
+// can be loaded with require "name". The folder name is the algorithm's
+// name.
+//
+// Algorithms see the same API as in the Python version of Grafuria:
 //
 //	app:get_vertex(1)            -- positions start at 1 in Lua
 //	vertex:set_state(State.ACTIVE)
@@ -9,7 +15,7 @@
 // Everything a script asks from the application (log, step, stop,
 // parameters, ...) goes to a Host, so the same runner serves the web
 // server and the headless mode.
-package script
+package algorithm
 
 import (
 	"context"
@@ -17,6 +23,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	lua "github.com/yuin/gopher-lua"
@@ -39,40 +46,77 @@ type Host interface {
 }
 
 // ErrStopped is returned when the context was cancelled during the run.
-var ErrStopped = errors.New("script stopped")
+var ErrStopped = errors.New("algorithm stopped")
 
-// Error is a script error, with a message that points to the script line
-// ("walk.lua:12: ...").
+// Error is a Lua error, with a message that points to the file and line
+// ("walk/main.lua:12: ...").
 type Error struct{ Message string }
 
 func (e *Error) Error() string { return e.Message }
 
-// Run executes the Lua script at path over g. The random generator of the
-// script (math.random) is seeded with seed. Cancelling ctx stops the
-// script even if it never calls app:is_stopped().
-func Run(ctx context.Context, path string, g *graph.Graph, host Host, seed int64) error {
-	source, err := os.ReadFile(path)
+// MainFile and ParamsFile are the fixed names inside an algorithm folder.
+const (
+	MainFile   = "main.lua"
+	ParamsFile = "params.json"
+)
+
+// IsAlgorithm tells whether dir is an algorithm folder (has main.lua).
+func IsAlgorithm(dir string) bool {
+	info, err := os.Stat(filepath.Join(dir, MainFile))
+	return err == nil && info.Mode().IsRegular()
+}
+
+// List returns the names of the algorithm folders directly inside root,
+// sorted. Other folders and loose files are ignored.
+func List(root string) []string {
+	names := []string{}
+	entries, _ := os.ReadDir(root)
+	for _, e := range entries {
+		if e.IsDir() && IsAlgorithm(filepath.Join(root, e.Name())) {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+// Run executes the algorithm in folder dir over g. The random generator
+// (math.random) is seeded with seed. Cancelling ctx stops the algorithm
+// even if it never calls app:is_stopped().
+func Run(ctx context.Context, dir string, g *graph.Graph, host Host, seed int64) error {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	source, err := os.ReadFile(filepath.Join(dir, MainFile))
 	if err != nil {
 		return err
 	}
 	L := lua.NewState()
 	defer L.Close()
 	L.SetContext(ctx)
+	// require "name" loads name.lua from the algorithm folder, and only
+	// from there, wherever Grafuria was started.
+	pkg := L.GetGlobal("package").(*lua.LTable)
+	L.SetField(pkg, "path", lua.LString(filepath.Join(dir, "?.lua")+";"+filepath.Join(dir, "?", "init.lua")))
+	// Error messages name files as "walk/main.lua:12: ...".
+	parent := filepath.Dir(dir) + string(filepath.Separator)
+	short := func(msg string) string { return filepath.ToSlash(strings.ReplaceAll(msg, parent, "")) }
 
 	r := &runner{L: L, g: g, host: host, rng: rand.New(rand.NewSource(seed)),
 		vertices: map[*graph.Vertex]*lua.LUserData{}, edges: map[*graph.Edge]*lua.LUserData{}}
 	r.install()
 
-	fn, err := L.Load(strings.NewReader(string(source)), filepath.Base(path))
+	fn, err := L.Load(strings.NewReader(string(source)), filepath.Base(dir)+"/"+MainFile)
 	if err != nil {
-		return &Error{Message: firstLine(err)}
+		return &Error{Message: short(firstLine(err))}
 	}
 	L.Push(fn)
 	if err := L.PCall(0, lua.MultRet, nil); err != nil {
 		if ctx.Err() != nil {
 			return ErrStopped
 		}
-		return &Error{Message: firstLine(err)}
+		return &Error{Message: short(firstLine(err))}
 	}
 	return nil
 }

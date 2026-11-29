@@ -1,13 +1,13 @@
 // Package session holds the state of one (local) Grafuria session: the
-// loaded graph and script, the running script and its controls (play,
+// loaded graph and algorithm, the running algorithm and its controls (play,
 // pause, stop, speed), and the editing commands of the web protocol.
 //
 // Concurrency rules:
 //   - Commands (Handle) are serialized by mu.
-//   - While a script runs, only its goroutine touches the graph. Changes
+//   - While an algorithm runs, only its goroutine touches the graph. Changes
 //     reach the outside through the graph listener, which records them
 //     with their new state (under updatesMu); TakeUpdates hands them out.
-//   - Pause, stop and speed are atomics, read by the script goroutine.
+//   - Pause, stop and speed are atomics, read by the algorithm goroutine.
 package session
 
 import (
@@ -25,8 +25,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/saulopz/grafuria/internal/algorithm"
 	"github.com/saulopz/grafuria/internal/graph"
-	"github.com/saulopz/grafuria/internal/script"
 )
 
 // Message is one JSON message for the browser.
@@ -37,39 +37,39 @@ const SpeedMax = 10
 
 // Session of the web interface. Create it with New.
 type Session struct {
-	GraphsDir, ScriptsDir string
+	GraphsDir, AlgorithmsDir string
 
-	mu         sync.Mutex // serializes commands
-	graph      *graph.Graph
-	graphName  string
-	snapshot   graph.File // graph as last loaded or edited (for new pages)
-	scriptPath string
-	scriptName string
+	mu        sync.Mutex // serializes commands
+	graph     *graph.Graph
+	graphName string
+	snapshot  graph.File // graph as last loaded or edited (for new pages)
+	algoDir   string
+	algoName  string
 	// paramOverrides holds values changed in the interface; they apply to
-	// the next runs until reset or saved to the script's .json.
+	// the next runs until reset or saved to the algorithm's params.json.
 	paramOverrides map[string]any
 
 	speed   atomic.Int32
 	paused  atomic.Bool
 	stopped atomic.Bool
 	cancel  context.CancelFunc
-	done    chan struct{} // closed when the running script ends; nil if none
+	done    chan struct{} // closed when the running algorithm ends; nil if none
 
 	updatesMu     sync.Mutex
 	dirtyVertices map[int]graph.State
 	dirtyEdges    map[int]graph.State
 	outbox        []Message
 
-	// filled by the script goroutine, read after it ends
+	// filled by the algorithm goroutine, read after it ends
 	solved        atomic.Bool
 	executionTime atomic.Pointer[float64]
 	area          [][2]float64
 	vars          map[string]any
 }
 
-// New creates a session that opens graphs and scripts from these folders.
-func New(graphsDir, scriptsDir string) *Session {
-	s := &Session{GraphsDir: graphsDir, ScriptsDir: scriptsDir}
+// New creates a session that opens graphs and algorithms from these folders.
+func New(graphsDir, algorithmsDir string) *Session {
+	s := &Session{GraphsDir: graphsDir, AlgorithmsDir: algorithmsDir}
 	s.speed.Store(SpeedMax)
 	s.dirtyVertices = map[int]graph.State{}
 	s.dirtyEdges = map[int]graph.State{}
@@ -127,8 +127,8 @@ func (s *Session) Greeting() []Message {
 	if s.graph != nil {
 		messages = append(messages, s.graphMessage())
 	}
-	if s.scriptPath != "" {
-		messages = append(messages, s.scriptMessage())
+	if s.algoDir != "" {
+		messages = append(messages, s.algorithmMessage())
 	}
 	return append(messages, s.status())
 }
@@ -156,9 +156,9 @@ func errorMessage(format string, args ...any) []Message {
 
 func (s *Session) files() Message {
 	return Message{
-		"type":    "files",
-		"graphs":  listFiles(s.GraphsDir, ".json"),
-		"scripts": listFiles(s.ScriptsDir, ".lua"),
+		"type":       "files",
+		"graphs":     listFiles(s.GraphsDir, ".json"),
+		"algorithms": algorithm.List(s.AlgorithmsDir),
 	}
 }
 
@@ -170,15 +170,15 @@ func (s *Session) graphMessage() Message {
 	return Message{"type": "graph", "name": s.graphName, "graph": data}
 }
 
-// scriptMessage describes the loaded script and its parameters: "params"
+// algorithmMessage describes the loaded algorithm and its parameters: "params"
 // has the values in use; "fields" has, in file order, what the page needs
 // to draw a control for each one (kind, limits, step, file default).
-func (s *Session) scriptMessage() Message {
-	declared, err := script.ReadParameters(s.scriptPath)
+func (s *Session) algorithmMessage() Message {
+	declared, err := algorithm.ReadParameters(s.algoDir)
 	params := map[string]any{}
 	fields := []Message{}
 	if err != nil {
-		return Message{"type": "script", "name": s.scriptName, "params": params,
+		return Message{"type": "algorithm", "name": s.algoName, "params": params,
 			"fields": fields, "modified": false, "problem": err.Error()}
 	}
 	for _, p := range declared {
@@ -193,7 +193,7 @@ func (s *Session) scriptMessage() Message {
 		}
 		fields = append(fields, field)
 	}
-	return Message{"type": "script", "name": s.scriptName, "params": params,
+	return Message{"type": "algorithm", "name": s.algoName, "params": params,
 		"fields": fields, "modified": len(s.paramOverrides) > 0}
 }
 
@@ -212,7 +212,7 @@ func kindOf(v any) string {
 // effectiveParams returns the parameters for a run: the file values (read
 // now, so edits to the .json apply) with the interface changes on top.
 func (s *Session) effectiveParams() (map[string]any, error) {
-	params, err := script.LoadParameters(s.scriptPath)
+	params, err := algorithm.LoadParameters(s.algoDir)
 	if err != nil {
 		return nil, err
 	}
@@ -225,12 +225,12 @@ func (s *Session) effectiveParams() (map[string]any, error) {
 }
 
 func (s *Session) setParam(cmd Message) []Message {
-	if s.scriptPath == "" {
-		return errorMessage("Choose a script first.")
+	if s.algoDir == "" {
+		return errorMessage("Choose an algorithm first.")
 	}
-	declared, err := script.ReadParameters(s.scriptPath)
+	declared, err := algorithm.ReadParameters(s.algoDir)
 	if err != nil {
-		return errorMessage("Could not read the script parameters: %v", err)
+		return errorMessage("Could not read the parameters: %v", err)
 	}
 	name := str(cmd["name"])
 	for _, p := range declared {
@@ -246,30 +246,30 @@ func (s *Session) setParam(cmd Message) []Message {
 		} else {
 			s.paramOverrides[name] = value
 		}
-		return []Message{s.scriptMessage()}
+		return []Message{s.algorithmMessage()}
 	}
 	return errorMessage("Unknown parameter: %s", name)
 }
 
-// saveParams writes the values in use to the script's .json file.
+// saveParams writes the values in use to the algorithm's params.json file.
 func (s *Session) saveParams() []Message {
-	if s.scriptPath == "" {
-		return errorMessage("Choose a script first.")
+	if s.algoDir == "" {
+		return errorMessage("Choose an algorithm first.")
 	}
-	declared, err := script.ReadParameters(s.scriptPath)
+	declared, err := algorithm.ReadParameters(s.algoDir)
 	if err != nil {
-		return errorMessage("Could not read the script parameters: %v", err)
+		return errorMessage("Could not read the parameters: %v", err)
 	}
 	for i, p := range declared {
 		if v, ok := s.paramOverrides[p.Name]; ok {
 			declared[i].Value = v
 		}
 	}
-	if err := script.WriteParameters(s.scriptPath, declared); err != nil {
+	if err := algorithm.WriteParameters(s.algoDir, declared); err != nil {
 		return errorMessage("Could not save the parameters: %v", err)
 	}
 	s.paramOverrides = map[string]any{}
-	return []Message{s.scriptMessage(), {"type": "params_saved", "file": filepath.Base(script.ParametersFile(s.scriptPath))}}
+	return []Message{s.algorithmMessage(), {"type": "params_saved", "file": s.algoName + "/" + algorithm.ParamsFile}}
 }
 
 // listFiles returns files under dir with the extension, as sorted
@@ -317,8 +317,8 @@ func (s *Session) Handle(cmd Message) []Message {
 	switch name {
 	case "load_graph":
 		return s.loadGraph(str(cmd["name"]))
-	case "load_script":
-		return s.loadScript(str(cmd["name"]))
+	case "load_algorithm":
+		return s.loadAlgorithm(str(cmd["name"]))
 	case "new_graph":
 		return s.newGraph(!truthy(cmd["directed"]))
 	case "play":
@@ -338,11 +338,11 @@ func (s *Session) Handle(cmd Message) []Message {
 	case "set_param":
 		return s.setParam(cmd)
 	case "reset_params":
-		if s.scriptPath == "" {
-			return errorMessage("Choose a script first.")
+		if s.algoDir == "" {
+			return errorMessage("Choose an algorithm first.")
 		}
 		s.paramOverrides = map[string]any{}
-		return []Message{s.scriptMessage()}
+		return []Message{s.algorithmMessage()}
 	case "save_params":
 		return s.saveParams()
 	case "speed":
@@ -355,7 +355,7 @@ func (s *Session) Handle(cmd Message) []Message {
 	}
 	if edit, ok := editCommands[name]; ok {
 		if s.running() {
-			return errorMessage("Stop the script before editing the graph.")
+			return errorMessage("Stop the algorithm before editing the graph.")
 		}
 		if s.graph == nil {
 			return errorMessage("No graph: choose one or create a new graph.")
@@ -395,14 +395,32 @@ func (s *Session) newGraph(bidirectional bool) []Message {
 	return []Message{s.graphMessage(), s.status()}
 }
 
-func (s *Session) loadScript(name string) []Message {
-	path, ok := safePath(s.ScriptsDir, name)
-	if !ok || filepath.Ext(path) != ".lua" {
-		return errorMessage("Script not found: %s", name)
+func (s *Session) loadAlgorithm(name string) []Message {
+	dir, ok := algorithmDir(s.AlgorithmsDir, name)
+	if !ok {
+		return errorMessage("Algorithm not found: %s", name)
 	}
-	s.scriptPath, s.scriptName = path, name
+	s.algoDir, s.algoName = dir, name
 	s.paramOverrides = map[string]any{}
-	return []Message{s.scriptMessage()}
+	return []Message{s.algorithmMessage()}
+}
+
+// algorithmDir returns root/name only if name is a plain folder name and
+// that folder, inside root, is an algorithm.
+func algorithmDir(root, name string) (string, bool) {
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+		return "", false
+	}
+	base, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", false
+	}
+	base, _ = filepath.Abs(base)
+	dir, err := filepath.EvalSymlinks(filepath.Join(base, name))
+	if err != nil || filepath.Dir(dir) != base {
+		return "", false
+	}
+	return dir, algorithm.IsAlgorithm(dir)
 }
 
 // ---------------------------------------------------------------- running
@@ -412,12 +430,12 @@ func (s *Session) play() []Message {
 		s.paused.Store(false) // resume
 		return []Message{s.status()}
 	}
-	if s.graph == nil || s.scriptPath == "" {
-		return errorMessage("Choose a graph and a script first.")
+	if s.graph == nil || s.algoDir == "" {
+		return errorMessage("Choose a graph and an algorithm first.")
 	}
 	params, err := s.effectiveParams()
 	if err != nil {
-		return errorMessage("Could not read the script parameters: %v", err)
+		return errorMessage("Could not read the parameters: %v", err)
 	}
 	s.graph.ResetStates()
 	s.solved.Store(false)
@@ -430,18 +448,18 @@ func (s *Session) play() []Message {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	s.cancel, s.done = cancel, done
-	g, path := s.graph, s.scriptPath
+	g, path := s.graph, s.algoDir
 	seed := time.Now().UnixNano()
 	go func() {
 		defer close(done)
-		err := script.Run(ctx, path, g, s, seed)
-		var scriptErr *script.Error
-		if errors.As(err, &scriptErr) {
-			s.post(Message{"type": "log", "lines": []Message{{"text": "[Script error] " + scriptErr.Message, "system": true}}})
-		} else if err != nil && !errors.Is(err, script.ErrStopped) {
-			s.post(Message{"type": "log", "lines": []Message{{"text": "[Script error] " + err.Error(), "system": true}}})
+		err := algorithm.Run(ctx, path, g, s, seed)
+		var luaErr *algorithm.Error
+		if errors.As(err, &luaErr) {
+			s.post(Message{"type": "log", "lines": []Message{{"text": "[Lua error] " + luaErr.Message, "system": true}}})
+		} else if err != nil && !errors.Is(err, algorithm.ErrStopped) {
+			s.post(Message{"type": "log", "lines": []Message{{"text": "[Lua error] " + err.Error(), "system": true}}})
 		}
-		var seconds any // null when the script did not report a time
+		var seconds any // null when the algorithm did not report a time
 		if t := s.executionTime.Load(); t != nil {
 			seconds = *t
 		}
@@ -460,7 +478,7 @@ func (s *Session) stop() {
 	}
 }
 
-// stopAndWait stops the script and waits (up to 2 s) for it to end.
+// stopAndWait stops the algorithm and waits (up to 2 s) for it to end.
 func (s *Session) stopAndWait() {
 	s.stop()
 	if s.done != nil {
@@ -471,15 +489,15 @@ func (s *Session) stopAndWait() {
 	}
 }
 
-// Close stops any running script.
+// Close stops any running algorithm.
 func (s *Session) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stopAndWait()
 }
 
-// ---------------------------------------------------------------- script host
-// These methods are called from the script goroutine.
+// ---------------------------------------------------------------- algorithm host
+// These methods are called from the algorithm goroutine.
 
 func (s *Session) Log(text string) {
 	s.post(Message{"type": "log", "lines": []Message{{"text": text, "system": false}}})

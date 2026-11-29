@@ -10,7 +10,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	// scripts use dofile("scripts/..."): run from the project folder
+	// run from the project folder, where graphs/ and algorithms/ are
 	if err := os.Chdir(filepath.Join("..", "..")); err != nil {
 		panic(err)
 	}
@@ -26,12 +26,12 @@ func runMain(t *testing.T, args ...string) (stdout, stderr string, code int) {
 
 func TestOutputFormatMatchesPython(t *testing.T) {
 	out, errOut, code := runMain(t, "graph=graphs/dodecahedron.json",
-		"script=scripts/nemertea/nemertea.lua", "runs=3", "seed=42")
+		"algorithm=algorithms/nemertea", "runs=3", "seed=42")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n") // keep the trailing tab of empty errors
-	if lines[0] != "# graph=dodecahedron script=nemertea.lua runs=3 base_seed=42 cycle=True deep=7" {
+	if lines[0] != "# graph=dodecahedron algorithm=nemertea runs=3 base_seed=42 cycle=True deep=7" {
 		t.Errorf("header %q", lines[0])
 	}
 	if lines[1] != "run\tseed\tsolved\tscript_time\twall_time\terror" {
@@ -52,7 +52,7 @@ func TestOutputFormatMatchesPython(t *testing.T) {
 }
 
 func TestPetersenIsNeverSolved(t *testing.T) {
-	_, errOut, _ := runMain(t, "graph=graphs/petersen.json", "script=scripts/nemertea/nemertea.lua", "runs=20", "seed=1")
+	_, errOut, _ := runMain(t, "graph=graphs/petersen.json", "algorithm=algorithms/nemertea", "runs=20", "seed=1")
 	if !strings.HasPrefix(errOut, "# solved 0/20") {
 		t.Fatalf("summary %q", errOut)
 	}
@@ -66,7 +66,7 @@ func collect(t *testing.T, opts Options) []Result {
 }
 
 func TestParallelGivesTheSameResultsInOrder(t *testing.T) {
-	opts, err := Parse([]string{"graph=graphs/hoffman-singleton.json", "script=scripts/nemertea/nemertea.lua", "runs=40", "seed=7"})
+	opts, err := Parse([]string{"graph=graphs/hoffman-singleton.json", "algorithm=algorithms/nemertea", "runs=40", "seed=7"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestParallelGivesTheSameResultsInOrder(t *testing.T) {
 }
 
 func TestSameSeedSameRun(t *testing.T) {
-	opts, _ := Parse([]string{"graph=graphs/hoffman-singleton.json", "script=scripts/tutorial/walk.lua", "seed=3"})
+	opts, _ := Parse([]string{"graph=graphs/hoffman-singleton.json", "algorithm=algorithms/walk", "seed=3"})
 	a, b := collect(t, opts)[0], collect(t, opts)[0]
 	if !reflect.DeepEqual(a.FinalVertices, b.FinalVertices) {
 		t.Fatal("same seed must repeat the run")
@@ -94,7 +94,7 @@ func TestSameSeedSameRun(t *testing.T) {
 }
 
 func TestParameters(t *testing.T) {
-	opts, err := Parse([]string{"graph=graphs/cube.json", "script=scripts/nemertea/nemertea.lua", "cycle=false", "deep=9"})
+	opts, err := Parse([]string{"graph=graphs/cube.json", "algorithm=algorithms/nemertea", "cycle=false", "deep=9"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestParameters(t *testing.T) {
 	if r := collect(t, opts)[0]; r.Error != "" {
 		t.Fatalf("path mode: %s", r.Error)
 	}
-	_, err = Parse([]string{"graph=graphs/cube.json", "script=scripts/nemertea/nemertea.lua", "dep=9"})
+	_, err = Parse([]string{"graph=graphs/cube.json", "algorithm=algorithms/nemertea", "dep=9"})
 	if err == nil || !strings.Contains(err.Error(), "unknown parameter 'dep'") || !strings.Contains(err.Error(), "cycle, deep") {
 		t.Fatalf("typo must be refused with the known names: %v", err)
 	}
@@ -112,10 +112,12 @@ func TestParameters(t *testing.T) {
 
 func TestBadArguments(t *testing.T) {
 	for _, args := range [][]string{
-		{"script=scripts/bfs.lua"},
-		{"graph=graphs/cube.json", "script=scripts/bfs.lua", "runs=0"},
-		{"graph=graphs/cube.json", "script=scripts/bfs.lua", "seed=abc"},
-		{"graph=graphs/cube.json", "script=scripts/bfs.lua", "nonsense"},
+		{"algorithm=algorithms/bfs"},
+		{"graph=graphs/cube.json", "algorithm=algorithms/bfs", "runs=0"},
+		{"graph=graphs/cube.json", "algorithm=algorithms/bfs", "seed=abc"},
+		{"graph=graphs/cube.json", "algorithm=algorithms/bfs", "nonsense"},
+		{"graph=graphs/cube.json", "algorithm=algorithms"},  // not an algorithm folder
+		{"graph=graphs/cube.json", "script=algorithms/bfs"}, // old name
 	} {
 		if _, _, code := runMain(t, args...); code != 2 {
 			t.Errorf("%v: exit %d, want 2", args, code)
@@ -123,20 +125,23 @@ func TestBadArguments(t *testing.T) {
 	}
 }
 
-func TestScriptErrorGoesToTheErrorColumn(t *testing.T) {
+func TestLuaErrorGoesToTheErrorColumn(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "bad.lua")
-	if err := os.WriteFile(path, []byte("local n = nil\nprint(n.x)\n"), 0o644); err != nil {
+	path := filepath.Join(dir, "bad")
+	if err := os.Mkdir(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	out, _, code := runMain(t, "graph=graphs/cube.json", "script="+path)
-	if code != 0 || !strings.Contains(out, "\tbad.lua:2:") {
+	if err := os.WriteFile(filepath.Join(path, "main.lua"), []byte("local n = nil\nprint(n.x)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code := runMain(t, "graph=graphs/cube.json", "algorithm="+path)
+	if code != 0 || !strings.Contains(out, "\tbad/main.lua:2:") {
 		t.Fatalf("exit %d, output:\n%s", code, out)
 	}
 }
 
 func TestLogSymbols(t *testing.T) {
-	_, errOut, _ := runMain(t, "graph=graphs/cube.json", "script=scripts/tutorial/walk.lua", "seed=1", "log=#")
+	_, errOut, _ := runMain(t, "graph=graphs/cube.json", "algorithm=algorithms/walk", "seed=1", "log=#")
 	if !strings.Contains(errOut, "Starting at vertex") || strings.Contains(errOut, "Moved to vertex") {
 		t.Fatalf("log=# must show # lines only:\n%s", errOut)
 	}

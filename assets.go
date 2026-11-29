@@ -1,6 +1,6 @@
 // Package grafuria embeds the files of the web interface into the
 // executable, so Grafuria can be distributed as a single file (plus the
-// graphs/ and scripts/ folders, which users edit).
+// graphs/ and algorithms/ folders, which users edit).
 package grafuria
 
 import (

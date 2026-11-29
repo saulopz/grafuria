@@ -1,4 +1,4 @@
-package script
+package algorithm
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"github.com/saulopz/grafuria/internal/graph"
 )
 
-// root is the project folder: scripts use dofile("scripts/...").
+// root is the project folder, where graphs/ and algorithms/ are.
 var root = filepath.Join("..", "..")
 
 func TestMain(m *testing.M) {
@@ -51,15 +51,15 @@ type result struct {
 }
 
 // run loads a fresh graph, shuffles its edges with the seed (as the
-// interface does) and runs the script with its parameters.
-func run(t *testing.T, graphName, scriptPath string, seed int64, overrides map[string]any) result {
+// interface does) and runs the algorithm with its parameters.
+func run(t *testing.T, graphName, dir string, seed int64, overrides map[string]any) result {
 	t.Helper()
 	g, err := graph.Load(filepath.Join("graphs", graphName+".json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	g.ShuffleEdges(rand.New(rand.NewSource(seed)))
-	params, err := LoadParameters(scriptPath)
+	params, err := LoadParameters(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func run(t *testing.T, graphName, scriptPath string, seed int64, overrides map[s
 		params[k] = v
 	}
 	h := &testHost{vars: params}
-	err = Run(context.Background(), scriptPath, g, h, seed)
+	err = Run(context.Background(), dir, g, h, seed)
 	return result{g, h, err}
 }
 
@@ -119,7 +119,7 @@ var notHamiltonianLarger = []string{"coxeter", "k5-6", "knight-4x4", "nonhamilto
 
 func TestNemerteaSolvesHamiltonianGraphs(t *testing.T) {
 	for _, name := range hamiltonian {
-		r := run(t, name, "scripts/nemertea/nemertea.lua", 1, nil)
+		r := run(t, name, "algorithms/nemertea", 1, nil)
 		if r.err != nil || !r.host.solved || !hamiltonianCycle(r.g) {
 			t.Errorf("%s: err=%v solved=%v cycle=%v", name, r.err, r.host.solved, hamiltonianCycle(r.g))
 		}
@@ -129,7 +129,7 @@ func TestNemerteaSolvesHamiltonianGraphs(t *testing.T) {
 func TestNemerteaNeverClaimsNonHamiltonian(t *testing.T) {
 	for _, name := range append(notHamiltonian, notHamiltonianLarger...) {
 		for seed := int64(0); seed < 5; seed++ {
-			if r := run(t, name, "scripts/nemertea/nemertea.lua", seed, nil); r.err != nil || r.host.solved {
+			if r := run(t, name, "algorithms/nemertea", seed, nil); r.err != nil || r.host.solved {
 				t.Errorf("%s seed %d: err=%v solved=%v", name, seed, r.err, r.host.solved)
 			}
 		}
@@ -138,7 +138,7 @@ func TestNemerteaNeverClaimsNonHamiltonian(t *testing.T) {
 
 func TestNemerteaPathMode(t *testing.T) {
 	// cycle = false runs first_path(); it used '.' calls that only worked in lupa.
-	r := run(t, "dodecahedron", "scripts/nemertea/nemertea.lua", 1, map[string]any{"cycle": false})
+	r := run(t, "dodecahedron", "algorithms/nemertea", 1, map[string]any{"cycle": false})
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
@@ -146,21 +146,21 @@ func TestNemerteaPathMode(t *testing.T) {
 
 func TestBruteForceIsCorrect(t *testing.T) {
 	for _, name := range hamiltonian[:2] {
-		if r := run(t, name, "scripts/hamilton_brute.lua", 1, nil); r.err != nil || !r.host.solved || !hamiltonianCycle(r.g) {
+		if r := run(t, name, "algorithms/hamilton-brute", 1, nil); r.err != nil || !r.host.solved || !hamiltonianCycle(r.g) {
 			t.Errorf("%s: err=%v solved=%v", name, r.err, r.host.solved)
 		}
 	}
 	for _, name := range notHamiltonian {
-		if r := run(t, name, "scripts/hamilton_brute.lua", 1, nil); r.err != nil || r.host.solved {
+		if r := run(t, name, "algorithms/hamilton-brute", 1, nil); r.err != nil || r.host.solved {
 			t.Errorf("%s: err=%v solved=%v", name, r.err, r.host.solved)
 		}
 	}
 }
 
 func TestOtherScriptsRun(t *testing.T) {
-	for _, s := range []string{"bfs.lua", "dfs.lua", "path.lua", "tutorial/walk.lua"} {
+	for _, s := range []string{"bfs", "dfs", "path", "walk"} {
 		for seed := int64(0); seed < 5; seed++ {
-			if r := run(t, "cube", "scripts/"+s, seed, nil); r.err != nil {
+			if r := run(t, "cube", "algorithms/"+s, seed, nil); r.err != nil {
 				t.Errorf("%s seed %d: %v", s, seed, r.err)
 			}
 		}
@@ -170,7 +170,7 @@ func TestOtherScriptsRun(t *testing.T) {
 func TestWalkMarksASimplePath(t *testing.T) {
 	for _, name := range []string{"cube", "dodecahedron", "petersen", "knight-4x4"} {
 		for seed := int64(0); seed < 10; seed++ {
-			r := run(t, name, "scripts/tutorial/walk.lua", seed, nil)
+			r := run(t, name, "algorithms/walk", seed, nil)
 			active := 0
 			for _, v := range r.g.Vertices {
 				if v.State == graph.Testing {
@@ -191,7 +191,7 @@ func TestWalkMarksASimplePath(t *testing.T) {
 }
 
 func TestWalkFromAFixedVertex(t *testing.T) {
-	r := run(t, "cube", "scripts/tutorial/walk.lua", 1, map[string]any{"start": 3.0})
+	r := run(t, "cube", "algorithms/walk", 1, map[string]any{"start": 3.0})
 	if r.host.logs[0] != "#Starting at vertex 3" {
 		t.Fatalf("first log %q", r.host.logs[0])
 	}
@@ -199,7 +199,7 @@ func TestWalkFromAFixedVertex(t *testing.T) {
 
 func TestSeedControlsTheRun(t *testing.T) {
 	cycle := func(seed int64) []int {
-		return activeEdges(run(t, "hoffman-singleton", "scripts/nemertea/nemertea.lua", seed, nil).g)
+		return activeEdges(run(t, "hoffman-singleton", "algorithms/nemertea", seed, nil).g)
 	}
 	first := cycle(7)
 	time.Sleep(1100 * time.Millisecond) // a clock-based seed would change now
@@ -215,9 +215,23 @@ func TestSeedControlsTheRun(t *testing.T) {
 	}
 }
 
+// newAlgorithm writes an algorithm folder named name with these files
+// (file name -> content) and returns its path.
+func newAlgorithm(t *testing.T, name string, files map[string]string) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), name)
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for file, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
 func TestMathRandomRanges(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "r.lua")
 	src := `
 for i = 1, 2000 do
   local a = math.random(3)
@@ -229,54 +243,54 @@ math.randomseed(5); local x = math.random(1000000)
 math.randomseed(5); local y = math.random(1000000)
 if x ~= y then error("randomseed must restart the sequence") end
 app:set_solved(true)`
-	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	dir := newAlgorithm(t, "r", map[string]string{MainFile: src})
 	h := &testHost{}
-	if err := Run(context.Background(), path, graph.New(true), h, 1); err != nil || !h.solved {
+	if err := Run(context.Background(), dir, graph.New(true), h, 1); err != nil || !h.solved {
 		t.Fatalf("err=%v solved=%v", err, h.solved)
 	}
 }
 
-func scriptError(t *testing.T, name, src string) string {
+// luaError runs the algorithm "a" with these files and returns its error.
+func luaError(t *testing.T, files map[string]string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), name)
-	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	dir := newAlgorithm(t, "a", files)
 	g, _ := graph.Load(filepath.Join("graphs", "cube.json"))
-	err := Run(context.Background(), path, g, &testHost{}, 1)
-	var scriptErr *Error
-	if !errors.As(err, &scriptErr) {
-		t.Fatalf("want a script error, got %v", err)
+	err := Run(context.Background(), dir, g, &testHost{}, 1)
+	var luaErr *Error
+	if !errors.As(err, &luaErr) {
+		t.Fatalf("want a Lua error, got %v", err)
 	}
-	return scriptErr.Message
+	return luaErr.Message
+}
+
+func scriptError(t *testing.T, src string) string {
+	t.Helper()
+	return luaError(t, map[string]string{MainFile: src})
 }
 
 func TestErrorsPointToFileAndLine(t *testing.T) {
-	if msg := scriptError(t, "a.lua", "local n = nil\nprint(n.x)\n"); !strings.HasPrefix(msg, "a.lua:2:") {
+	if msg := scriptError(t, "local n = nil\nprint(n.x)\n"); !strings.HasPrefix(msg, "a/main.lua:2:") {
 		t.Errorf("runtime error: %q", msg)
 	}
-	if msg := scriptError(t, "a.lua", "if true then\n  print('a'\nend\n"); !strings.Contains(msg, "a.lua") || !strings.Contains(msg, "3") {
+	if msg := scriptError(t, "if true then\n  print('a'\nend\n"); !strings.Contains(msg, "a/main.lua") || !strings.Contains(msg, "3") {
 		t.Errorf("syntax error: %q", msg)
 	}
-	if msg := scriptError(t, "a.lua", "x = 1\n\nerror('boom')\n"); !strings.HasPrefix(msg, "a.lua:3:") || strings.Contains(msg, "traceback") {
+	if msg := scriptError(t, "x = 1\n\nerror('boom')\n"); !strings.HasPrefix(msg, "a/main.lua:3:") || strings.Contains(msg, "traceback") {
 		t.Errorf("error(): %q", msg)
 	}
 }
 
 func TestDotInsteadOfColonIsExplained(t *testing.T) {
-	msg := scriptError(t, "a.lua", "local v = app:get_vertex(1)\nprint(v.get_id())\n")
-	if !strings.HasPrefix(msg, "a.lua:2:") || !strings.Contains(msg, "use ':'") {
+	msg := scriptError(t, "local v = app:get_vertex(1)\nprint(v.get_id())\n")
+	if !strings.HasPrefix(msg, "a/main.lua:2:") || !strings.Contains(msg, "use ':'") {
 		t.Errorf("got %q", msg)
 	}
-	if msg := scriptError(t, "a.lua", "app.log('#x')\n"); !strings.Contains(msg, "use ':'") {
+	if msg := scriptError(t, "app.log('#x')\n"); !strings.Contains(msg, "use ':'") {
 		t.Errorf("app: got %q", msg)
 	}
 }
 
 func TestPositionsStartAtOneAndMissingIsNil(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "p.lua")
 	src := `
 local first = app:get_vertex(1)
 if first == nil then error("position 1 must exist") end
@@ -292,42 +306,74 @@ end
 first:set_var("seen", 42)
 if first:get_var("seen") ~= 42 or first:get_var("nothing") ~= nil then error("vars") end
 app:set_solved(true)`
-	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	dir := newAlgorithm(t, "p", map[string]string{MainFile: src})
 	g, _ := graph.Load(filepath.Join("graphs", "cube.json"))
 	h := &testHost{}
-	if err := Run(context.Background(), path, g, h, 1); err != nil || !h.solved {
+	if err := Run(context.Background(), dir, g, h, 1); err != nil || !h.solved {
 		t.Fatalf("err=%v solved=%v", err, h.solved)
 	}
 }
 
 func TestCancelStopsAnEndlessScript(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "loop.lua")
-	if err := os.WriteFile(path, []byte("while true do end\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	dir := newAlgorithm(t, "loop", map[string]string{MainFile: "while true do end\n"})
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	err := Run(ctx, path, graph.New(true), &testHost{}, 1)
+	err := Run(ctx, dir, graph.New(true), &testHost{}, 1)
 	if !errors.Is(err, ErrStopped) || time.Since(start) > 3*time.Second {
 		t.Fatalf("err=%v after %v", err, time.Since(start))
 	}
 }
 
+func TestRequireLoadsModulesFromTheAlgorithmFolder(t *testing.T) {
+	dir := newAlgorithm(t, "m", map[string]string{
+		MainFile:     `local helper = require "helper"` + "\n" + `if helper.twice(21) == 42 then app:set_solved(true) end`,
+		"helper.lua": "local M = {}\nfunction M.twice(x) return 2 * x end\nreturn M\n",
+	})
+	h := &testHost{}
+	if err := Run(context.Background(), dir, graph.New(true), h, 1); err != nil || !h.solved {
+		t.Fatalf("err=%v solved=%v", err, h.solved)
+	}
+	// An error inside a module names the module and its line.
+	msg := luaError(t, map[string]string{MainFile: `require "bad"`, "bad.lua": "local x = nil\nprint(x.y)\n"})
+	if !strings.HasPrefix(msg, "a/bad.lua:2:") {
+		t.Errorf("module error: %q", msg)
+	}
+	// Modules come only from the algorithm folder.
+	if msg := scriptError(t, `require "nbfs"`); !strings.Contains(msg, "nbfs") {
+		t.Errorf("missing module: %q", msg)
+	}
+}
+
+func TestListShowsOnlyAlgorithmFolders(t *testing.T) {
+	root := t.TempDir()
+	for _, d := range []string{"b", "a", "no-main"} {
+		_ = os.Mkdir(filepath.Join(root, d), 0o755)
+	}
+	_ = os.WriteFile(filepath.Join(root, "a", MainFile), nil, 0o644)
+	_ = os.WriteFile(filepath.Join(root, "b", MainFile), nil, 0o644)
+	_ = os.WriteFile(filepath.Join(root, "no-main", "x.lua"), nil, 0o644)
+	_ = os.WriteFile(filepath.Join(root, "loose.lua"), nil, 0o644)
+	if got := List(root); !reflect.DeepEqual(got, []string{"a", "b"}) {
+		t.Fatalf("got %v", got)
+	}
+	if got := List("algorithms"); !reflect.DeepEqual(got, []string{"bfs", "dfs", "hamilton-brute", "nemertea", "path", "walk"}) {
+		t.Fatalf("project algorithms: %v", got)
+	}
+}
+
 func TestLoadParameters(t *testing.T) {
-	p, err := LoadParameters("scripts/nemertea/nemertea.lua")
+	p, err := LoadParameters("algorithms/nemertea")
 	if err != nil || !reflect.DeepEqual(p, map[string]any{"cycle": true, "deep": 7.0}) {
 		t.Fatalf("%v %v", p, err)
 	}
-	if p, err := LoadParameters("scripts/hamilton_brute.lua"); err != nil || len(p) != 0 {
-		t.Fatalf("no json: %v %v", p, err)
+	if p, err := LoadParameters("algorithms/hamilton-brute"); err != nil || len(p) != 0 {
+		t.Fatalf("no params.json: %v %v", p, err)
 	}
 }
 
 func TestReadParametersKeepsOrderAndLimits(t *testing.T) {
-	params, err := ReadParameters("scripts/nemertea/nemertea.lua")
+	params, err := ReadParameters("algorithms/nemertea")
 	if err != nil || len(params) != 2 {
 		t.Fatalf("%+v %v", params, err)
 	}
@@ -340,32 +386,49 @@ func TestReadParametersKeepsOrderAndLimits(t *testing.T) {
 	}
 }
 
+func TestBadParametersFileIsExplained(t *testing.T) {
+	cases := map[string]string{
+		`{"deep": 7}`:                                     `like {"value":7}`,
+		`{"deep": {"valeu": 7}}`:                          `unknown field "valeu"`,
+		`{"deep": {"min": 1, "max": 2}}`:                  `no "value"`,
+		`{"deep": {"value": [1]}}`:                        "true/false, a number or text",
+		`{"cycle": {"value": true, "min": 0, "max": 1}}`:  "only for numbers",
+		`{"deep": {"value": 7, "min": 1}}`:                "both min and max",
+		`{"deep": {"value": 7, "min": 9, "max": 1}}`:      "min is greater than max",
+		`{"deep": {"value": 70, "min": 1, "max": 20}}`:    "outside 1..20",
+		`{"deep": {"value": 7, "min": "1", "max": "20"}}`: "must be numbers",
+		`[1, 2]`: "expected a JSON object",
+	}
+	for content, want := range cases {
+		dir := newAlgorithm(t, "x", map[string]string{ParamsFile: content})
+		if _, err := ReadParameters(dir); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: got %v, want %q", content, err, want)
+		}
+	}
+}
+
 func TestWriteParametersRoundTrip(t *testing.T) {
-	dir := t.TempDir()
-	original, _ := os.ReadFile("scripts/nemertea/nemertea.json")
-	scriptPath := filepath.Join(dir, "nemertea.lua")
-	if err := os.WriteFile(ParametersFile(scriptPath), original, 0o644); err != nil {
+	original, _ := os.ReadFile("algorithms/nemertea/params.json")
+	dir := newAlgorithm(t, "n", map[string]string{ParamsFile: string(original)})
+	params, _ := ReadParameters(dir)
+	if err := WriteParameters(dir, params); err != nil {
 		t.Fatal(err)
 	}
-	params, _ := ReadParameters(scriptPath)
-	if err := WriteParameters(scriptPath, params); err != nil {
-		t.Fatal(err)
-	}
-	written, _ := os.ReadFile(ParametersFile(scriptPath))
-	// Same content and the same key order as the hand-written file.
-	if strings.TrimSpace(string(written)) != strings.TrimSpace(string(original)) {
+	written, _ := os.ReadFile(ParametersFile(dir))
+	// Same content and the same order as the hand-written file.
+	if string(written) != string(original) {
 		t.Fatalf("rewritten file differs:\n%s\n---\n%s", written, original)
 	}
 	params[1].Value = 12.0
-	_ = WriteParameters(scriptPath, params)
-	again, _ := ReadParameters(scriptPath)
+	_ = WriteParameters(dir, params)
+	again, _ := ReadParameters(dir)
 	if again[1].Value != 12.0 || *again[1].Max != 20 {
 		t.Fatalf("after save: %+v", again[1])
 	}
 }
 
 func TestCheckParameter(t *testing.T) {
-	params, _ := ReadParameters("scripts/nemertea/nemertea.lua")
+	params, _ := ReadParameters("algorithms/nemertea")
 	cycle, deep := params[0], params[1]
 	ok := []struct {
 		p    Parameter

@@ -2,7 +2,7 @@
 // and one WebSocket (/ws) that speaks the protocol described in the
 // session package.
 //
-// SECURITY: scripts run code on the user's machine. The server listens on
+// SECURITY: algorithms run code on the user's machine. The server listens on
 // 127.0.0.1 only, and the WebSocket accepts only its own page (Origin
 // check), so another website open in the browser cannot drive it.
 package server

@@ -15,7 +15,7 @@ Este tutorial tem duas partes:
 
 ## 1. Instalar e abrir
 
-O Grafuria é **um programa só**, o `grafuria` (no Windows, `grafuria.exe`). Ele precisa ficar na mesma pasta que as pastas `graphs/` (os grafos) e `scripts/` (os algoritmos).
+O Grafuria é **um programa só**, o `grafuria` (no Windows, `grafuria.exe`). Ele precisa ficar na mesma pasta que as pastas `graphs/` (os grafos) e `algorithms/` (os algoritmos).
 
 O jeito mais fácil é baixar o pacote pronto do seu sistema na [página de Releases](https://github.com/saulopz/grafuria/releases) e descompactar em qualquer lugar. Ele já traz o programa e as duas pastas.
 
@@ -64,7 +64,7 @@ Para fechar, volte ao terminal e aperte **Ctrl+C**.
 ## 3. Rodar um algoritmo pronto
 
 1. Em **Graph → Open**, escolha `dodecahedron.json`.
-2. Em **Run → Script**, escolha `nemertea/nemertea.lua`.
+2. Em **Run → Algorithm**, escolha `nemertea`.
 3. Aperte **Play**.
 
 Foi rápido demais? Arraste **Speed** para 5 ou 6 e aperte **Play** de novo. Agora dá para acompanhar:
@@ -106,7 +106,7 @@ Em **View → Log symbols** você escolhe quais símbolos aparecem. Com `#$`, ap
 Dá para abrir o Grafuria já com grafo e algoritmo escolhidos, pelo endereço:
 
 ```
-http://127.0.0.1:8765/?graph=dodecahedron.json&script=nemertea/nemertea.lua&play=1
+http://127.0.0.1:8765/?graph=dodecahedron.json&algorithm=nemertea&play=1
 ```
 
 O `play=1` já começa a execução.
@@ -152,21 +152,23 @@ Ele é "guloso" porque pega o primeiro vizinho livre que encontra, sem pensar no
 
 ### Onde ficam os algoritmos
 
-Na pasta `scripts/`. Cada algoritmo é um arquivo `.lua` ou `.py`.
+Na pasta `algorithms/`. Cada algoritmo é **uma pasta**, e o nome da pasta é o nome do algoritmo.
 
-O algoritmo deste tutorial já está pronto em `scripts/tutorial/`:
+O algoritmo deste tutorial já está pronto em `algorithms/walk/`:
 
-- `walk.lua`: o algoritmo;
-- `walk.json`: os **parâmetros** (tem o mesmo nome do script).
+- `main.lua`: o código, por onde o algoritmo começa;
+- `params.json`: os **parâmetros**.
+
+Para criar o seu, crie uma pasta nova dentro de `algorithms/` com um `main.lua`. Ela aparece na lista assim que você recarregar a página. Algoritmos maiores podem ter outros arquivos `.lua` na mesma pasta e carregá-los com `require "nome"` (veja o Nemertea: `algorithms/nemertea/`).
 
 ### O código, por partes
 
-O Grafuria entrega ao seu script dois objetos prontos:
+O Grafuria entrega ao seu algoritmo dois objetos prontos:
 
 - **`app`**: o Grafuria em si. Dá acesso ao grafo, ao log, à velocidade.
 - **`State`**: os estados (`State.NONE`, `State.TESTING`, `State.ACTIVE`, `State.INVALID`).
 
-**Escolher onde começar.** O parâmetro `start` vem do `walk.json`. Se for `-1`, sorteamos um vértice:
+**Escolher onde começar.** O parâmetro `start` vem do `params.json`. Se for `-1`, sorteamos um vértice:
 
 ```lua
 local start
@@ -222,7 +224,7 @@ end
 Duas chamadas merecem atenção:
 
 - **`app:step()`** faz a pausa que permite **ver** o algoritmo trabalhar. Quanto menor a velocidade, maior a pausa.
-- **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Stop**. Se o laço não pergunta, o Grafuria interrompe o script à força, no meio do que estiver fazendo. Perguntando, o seu script pode terminar direito: escrever no log até onde chegou, por exemplo.
+- **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Stop**. Se o laço não pergunta, o Grafuria interrompe o algoritmo à força, no meio do que estiver fazendo. Perguntando, o seu algoritmo pode terminar direito: escrever no log até onde chegou, por exemplo.
 
 **O resultado:**
 
@@ -237,7 +239,7 @@ O `set_solved` decide se aparece **✓ Solved** ou **✗ Not solved**.
 ### Rodando
 
 1. Abra `cube.json`.
-2. Escolha o script `tutorial/walk.lua`.
+2. Escolha o algoritmo `walk`.
 3. Aperte **Play** algumas vezes. Cada vez começa num vértice sorteado.
 
 ![O passeio visitou os 8 vértices do cubo](img/walk.png)
@@ -253,48 +255,49 @@ Repare que os métodos são chamados com **dois-pontos**: `vertex:get_id()`, e n
 Em Lua, o `:` entrega o próprio objeto ao método. Com `.`, o método é chamado "sem dono" e não sabe de qual vértice se trata. É o erro mais comum de quem começa em Lua, e o Grafuria avisa com uma mensagem clara:
 
 ```
-walk.lua:15: Vertex method called without the object: use ':' as in vertex:get_id()
+walk/main.lua:15: Vertex method called without the object: use ':' as in vertex:get_id()
 ```
 
 E lembre: em Lua, as posições começam em **1**. `app:get_vertex(1)` é o primeiro vértice; `app:get_vertex(0)` não existe e devolve `nil`.
 
 ### Parâmetros
 
-O arquivo `walk.json` tem o mesmo nome do script e guarda os parâmetros:
+O arquivo `params.json` guarda os parâmetros. Cada parâmetro tem o seu `value`:
 
 ```json
 {
-    "start": -1
+    "start": {"value": -1}
 }
 ```
 
-O script lê com `app:get_var("start")`. Troque o `-1` por um id de vértice (por exemplo `1`) e o passeio sempre começa nele.
+O algoritmo lê com `app:get_var("start")`, que devolve só o valor. Troque o `-1` por um id de vértice (por exemplo `1`) e o passeio sempre começa nele.
 
-Um parâmetro numérico pode ganhar limites, com `_min` e `_max`:
+Um parâmetro numérico pode ganhar limites, com `min` e `max` (os dois juntos):
 
 ```json
 {
-    "deep": 7,
-    "deep_min": 1,
-    "deep_max": 20
+    "cycle": {"value": true},
+    "deep": {"value": 7, "min": 1, "max": 20}
 }
 ```
+
+Se o arquivo tiver algo errado (um valor fora dos limites, um campo com nome trocado), o Grafuria avisa qual parâmetro e o que está errado.
 
 No painel **Parameters**, cada parâmetro vira um controle:
 
 - `true`/`false`: uma caixa de marcar.
-- número com `_min` e `_max`: um controle deslizante entre os limites.
+- número com `min` e `max`: um controle deslizante entre os limites.
 - outro número: uma caixa de número.
 - texto: uma caixa de texto.
 
-A mudança vale a partir do próximo **Play** (se o script estiver rodando, a execução atual continua com os valores antigos). O servidor confere cada valor: fora dos limites, ou fracionário quando os limites são inteiros, ele recusa e avisa na barra de status.
+A mudança vale a partir do próximo **Play** (se o algoritmo estiver rodando, a execução atual continua com os valores antigos). O servidor confere cada valor: fora dos limites, ou fracionário quando os limites são inteiros, ele recusa e avisa na barra de status.
 
-O que você muda ali **não altera o arquivo**: um `•` ao lado do nome mostra o que está diferente do `.json`. Dois botões cuidam disso:
+O que você muda ali **não altera o arquivo**: um `•` ao lado do nome mostra o que está diferente do `params.json`. Dois botões cuidam disso:
 
-- **Reset**: volta aos valores do `.json`.
-- **Save as default**: grava os valores atuais no `.json` (mantendo a ordem e os limites).
+- **Reset**: volta aos valores do `params.json`.
+- **Save as default**: grava os valores atuais no `params.json` (mantendo a ordem e os limites).
 
-Trocar de script também descarta as mudanças que não foram salvas.
+Trocar de algoritmo também descarta as mudanças que não foram salvas.
 
 ---
 
@@ -302,7 +305,7 @@ Trocar de script também descarta as mudanças que não foram salvas.
 
 **1. Caminho ou ciclo?**
 Rode o passeio várias vezes no `petersen.json`. Às vezes ele diz **✓ Solved**. Mas o grafo de Petersen **não tem ciclo hamiltoniano**! O passeio encontra *caminhos*, não *ciclos*.
-Mude o final do script para só considerar resolvido se, além de visitar todos, o último vértice for vizinho do primeiro. Dica: `current:is_connected(start)`.
+Mude o final do `main.lua` para só considerar resolvido se, além de visitar todos, o último vértice for vizinho do primeiro. Dica: `current:is_connected(start)`.
 
 **2. Uma escolha melhor**
 Em vez do primeiro vizinho livre, vá para o vizinho livre que tem **menos vizinhos livres** (a regra de Warnsdorff, famosa no problema do passeio do cavalo).
@@ -314,12 +317,12 @@ Dica: `os.clock()` devolve o tempo de processador em segundos.
 
 **4. Voltar atrás**
 Quando o passeio trava, ele desiste. E se voltasse um passo e tentasse outro vizinho? Isso é **backtracking**.
-Depois de tentar, compare com `scripts/hamilton_brute.lua`.
+Depois de tentar, compare com `algorithms/hamilton-brute/main.lua`.
 
 **Para comparar versões com muitas execuções**, o Grafuria roda sem janela e gera uma tabela:
 
 ```sh
-./grafuria --headless graph=graphs/knight-4x4.json script=scripts/tutorial/walk.lua runs=100 seed=1
+./grafuria --headless graph=graphs/knight-4x4.json algorithm=algorithms/walk runs=100 seed=1
 ```
 
 ---
@@ -335,7 +338,7 @@ Depois de tentar, compare com `scripts/hamilton_brute.lua`.
 | `is_stopped()` | verdadeiro se apertaram **Stop** |
 | `set_solved(bool)` | informa se resolveu |
 | `set_execution_time(segundos)` | informa o tempo gasto |
-| `get_var(nome)` | lê um parâmetro do `.json` |
+| `get_var(nome)` | lê um parâmetro do `params.json` |
 | `get_vertex_size()` | número de vértices |
 | `get_vertex(posição)` | vértice pela posição, de 1 a n |
 | `get_vertex_by_id(id)` | vértice pelo id do arquivo |
@@ -369,12 +372,13 @@ Depois de tentar, compare com `scripts/hamilton_brute.lua`.
 
 ## 8. Quando algo dá errado
 
-- **"Choose a graph and a script first."**: falta escolher o grafo ou o script.
-- **Erro no script**: a mensagem aparece no log, em itálico, com o arquivo e a linha do problema.
+- **"Choose a graph and an algorithm first."**: falta escolher o grafo ou o algoritmo.
+- **Erro no algoritmo**: a mensagem aparece no log, em itálico, com o arquivo e a linha do problema.
 - **"method called without the object: use ':'"**: troque `.` por `:` na chamada (`vertex:get_id()`).
 - **`nil` inesperado**: confira as posições. Em Lua, elas começam em 1.
-- **Meu script não aparece na lista**: ele precisa estar dentro da pasta `scripts/`.
-- **Mudei o script e nada mudou**: salve o arquivo e aperte **Play** de novo.
+- **Meu algoritmo não aparece na lista**: ele precisa ser uma pasta dentro de `algorithms/`, com um arquivo `main.lua`. Depois, recarregue a página.
+- **`module x not found`**: o `require "x"` procura `x.lua` só na pasta do próprio algoritmo.
+- **Mudei o código e nada mudou**: salve o arquivo e aperte **Play** de novo.
 - **A porta 8765 está ocupada**: o Grafuria usa a próxima livre. O endereço certo aparece no terminal.
 
 A referência completa está no [README do projeto](https://github.com/saulopz/grafuria#readme).

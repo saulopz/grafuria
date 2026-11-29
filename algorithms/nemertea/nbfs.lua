@@ -1,4 +1,4 @@
-dofile("scripts/nemertea/node.lua")
+require "node"
 
 --- 
 --- A Node is used to store a reference to a vertex, the edge

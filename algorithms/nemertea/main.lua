@@ -1,4 +1,4 @@
-dofile("scripts/nemertea/nbfs.lua")
+require "nbfs"
 
 --- Nemertea Algorithm
 ---@author Saulo Popov Zambiasi

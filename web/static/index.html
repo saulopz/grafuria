@@ -30,8 +30,8 @@
       </div>
 
       <h2>Run</h2>
-      <label class="field">Script
-        <select id="script-select"><option value="">choose…</option></select>
+      <label class="field">Algorithm
+        <select id="algorithm-select"><option value="">choose…</option></select>
       </label>
       <div class="buttons">
         <button id="play" title="Play / resume">&#9654; Play</button>
@@ -42,7 +42,7 @@
       <label class="field">Speed <span id="speed-value">10</span>
         <input id="speed" type="range" min="1" max="10" value="10">
       </label>
-      <div id="status" role="status">Choose a graph and a script.</div>
+      <div id="status" role="status">Choose a graph and an algorithm.</div>
 
       <h2>Selection</h2>
       <div id="selection"><p class="hint">Nothing selected.</p></div>
@@ -50,8 +50,8 @@
       <h2>Parameters</h2>
       <div id="params"><p class="none">—</p></div>
       <div class="buttons" id="param-buttons" hidden>
-        <button id="params-reset" title="Go back to the values in the script's .json file">Reset</button>
-        <button id="params-save" title="Write these values to the script's .json file">Save as default</button>
+        <button id="params-reset" title="Go back to the values in the algorithm's params.json">Reset</button>
+        <button id="params-save" title="Write these values to the algorithm's params.json">Save as default</button>
       </div>
 
       <h2>View</h2>

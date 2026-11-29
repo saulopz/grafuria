@@ -1,12 +1,12 @@
-// Command grafuria starts the Grafuria web interface, or runs scripts
+// Command grafuria starts the Grafuria web interface, or runs algorithms
 // without interface for experiments.
 //
-//	grafuria [--web] [--no-browser] [--port=N] [--graphs=DIR] [--scripts=DIR]
-//	grafuria --headless graph=PATH script=PATH [runs=N] [seed=S] [workers=N] ...
+//	grafuria [--web] [--no-browser] [--port=N] [--graphs=DIR] [--algorithms=DIR]
+//	grafuria --headless graph=PATH algorithm=DIR [runs=N] [seed=S] [workers=N] ...
 //	grafuria --version
 //
-// Grafuria works from the folder that holds graphs/ and scripts/ (Lua
-// scripts use dofile("scripts/...")). If the current folder has no
+// Grafuria works from the folder that holds graphs/ and algorithms/. If
+// the current folder has no
 // graphs/, it uses the folder of the executable, so a double click also
 // works. The first line printed has the address: "http://127.0.0.1:PORT/".
 package main
@@ -63,7 +63,7 @@ func run(args []string) error {
 	noBrowser := flags.Bool("no-browser", false, "do not open the browser")
 	port := flags.Int("port", 0, "port (default: first free from 8765)")
 	graphs := flags.String("graphs", "graphs", "folder of graph files")
-	scripts := flags.String("scripts", "scripts", "folder of scripts")
+	algorithms := flags.String("algorithms", "algorithms", "folder of algorithms")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -80,7 +80,7 @@ func run(args []string) error {
 		fmt.Sprintf("http://localhost:%d", addr.Port),
 	}
 
-	sess := session.New(*graphs, *scripts)
+	sess := session.New(*graphs, *algorithms)
 	defer sess.Close()
 	srv := server.New(sess, grafuria.Static(), grafuria.Docs(), origins)
 	httpServer := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
@@ -159,13 +159,13 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// absolutePaths makes graph= and script= absolute, so they keep pointing
+// absolutePaths makes graph= and algorithm= absolute, so they keep pointing
 // to the same files if the program changes folder.
 func absolutePaths(args []string) []string {
 	out := make([]string, len(args))
 	for i, arg := range args {
 		key, value, ok := strings.Cut(arg, "=")
-		if ok && (key == "graph" || key == "script") && value != "" {
+		if ok && (key == "graph" || key == "algorithm") && value != "" {
 			if abs, err := filepath.Abs(value); err == nil {
 				arg = key + "=" + abs
 			}
