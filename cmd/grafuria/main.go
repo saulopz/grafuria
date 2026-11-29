@@ -1,12 +1,14 @@
 // Command grafuria starts the Grafuria web interface, or runs scripts
 // without interface for experiments.
 //
-//	grafuria --web [--no-browser] [--port=N] [--graphs=DIR] [--scripts=DIR]
+//	grafuria [--web] [--no-browser] [--port=N] [--graphs=DIR] [--scripts=DIR]
 //	grafuria --headless graph=PATH script=PATH [runs=N] [seed=S] [workers=N] ...
+//	grafuria --version
 //
-// Run it from the folder that holds graphs/ and scripts/ (Lua scripts use
-// dofile("scripts/...")). The first line printed is the address:
-// "Grafuria web: http://127.0.0.1:PORT/".
+// Grafuria works from the folder that holds graphs/ and scripts/ (Lua
+// scripts use dofile("scripts/...")). If the current folder has no
+// graphs/, it uses the folder of the executable, so a double click also
+// works. The first line printed has the address: "http://127.0.0.1:PORT/".
 package main
 
 import (
@@ -19,7 +21,9 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
@@ -29,14 +33,24 @@ import (
 	"github.com/saulopz/grafuria/internal/session"
 )
 
+// version is set when building a release: -ldflags "-X main.version=v3.0.0".
+var version = "dev"
+
 func main() {
 	args := os.Args[1:]
 	for i, arg := range args {
-		if arg == "--headless" {
+		switch arg {
+		case "--version":
+			fmt.Println("grafuria", version)
+			return
+		case "--headless":
 			rest := append(append([]string{}, args[:i]...), args[i+1:]...)
+			rest = absolutePaths(rest) // before moving to the project folder
+			moveToProjectFolder()
 			os.Exit(headless.Main(rest, os.Stdout, os.Stderr))
 		}
 	}
+	moveToProjectFolder()
 	if err := run(args); err != nil {
 		fmt.Fprintln(os.Stderr, "grafuria:", err)
 		os.Exit(1)
@@ -81,7 +95,7 @@ func run(args []string) error {
 		_ = httpServer.Shutdown(shutdown)
 	}()
 
-	fmt.Printf("Grafuria web: %s  (Ctrl+C to quit)\n", url)
+	fmt.Printf("Grafuria %s: %s  (Ctrl+C to quit)\n", version, url)
 	if !*noBrowser {
 		go func() {
 			time.Sleep(500 * time.Millisecond)
@@ -118,4 +132,45 @@ func openBrowser(url string) {
 		cmd = exec.Command("xdg-open", url)
 	}
 	_ = cmd.Start()
+}
+
+// moveToProjectFolder changes to the folder of the executable when the
+// current folder has no graphs/ but that one has (e.g. after a double
+// click, which may start the program in the user's home folder).
+func moveToProjectFolder() {
+	if isDir("graphs") {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	if exe, err = filepath.EvalSymlinks(exe); err != nil {
+		return
+	}
+	dir := filepath.Dir(exe)
+	if isDir(filepath.Join(dir, "graphs")) {
+		_ = os.Chdir(dir)
+	}
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+// absolutePaths makes graph= and script= absolute, so they keep pointing
+// to the same files if the program changes folder.
+func absolutePaths(args []string) []string {
+	out := make([]string, len(args))
+	for i, arg := range args {
+		key, value, ok := strings.Cut(arg, "=")
+		if ok && (key == "graph" || key == "script") && value != "" {
+			if abs, err := filepath.Abs(value); err == nil {
+				arg = key + "=" + abs
+			}
+		}
+		out[i] = arg
+	}
+	return out
 }

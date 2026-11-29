@@ -17,7 +17,14 @@ This tutorial has two parts:
 
 Grafuria is **a single program**, `grafuria` (on Windows, `grafuria.exe`). It must stay in the same folder as the `graphs/` (graphs) and `scripts/` (algorithms) folders.
 
-If you received the program ready, skip to "open it". To build it from the source code, install [Go](https://go.dev/dl/) and, in the Grafuria folder, run once:
+The easiest way is to download the ready package for your system from the [Releases page](https://github.com/saulopz/grafuria/releases) and unpack it anywhere. It already has the program and both folders.
+
+The first time, the system may be suspicious, because the program is not signed:
+
+- **macOS** ("cannot be verified"): right-click the program and choose *Open*.
+- **Windows** ("Windows protected your PC"): click *More info*, then *Run anyway*.
+
+If you prefer to build the program from the source code, install [Go](https://go.dev/dl/) and, in the Grafuria folder, run once:
 
 ```sh
 go build -o grafuria ./cmd/grafuria
@@ -29,7 +36,7 @@ To **open it**, in the Grafuria folder:
 ./grafuria
 ```
 
-On Windows: `grafuria.exe`.
+On Windows: `grafuria.exe`. A **double click** also works: Grafuria finds the folders next to it.
 
 The browser opens by itself. If it does not, copy the address shown in the terminal (something like `http://127.0.0.1:8765/`).
 

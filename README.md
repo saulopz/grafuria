@@ -29,6 +29,15 @@ It runs in the browser, served by a small program on your own computer: draw dir
 
 ## Getting Started
 
+### Download
+
+Ready packages for Linux, Windows and macOS are on the [Releases page](https://github.com/saulopz/grafuria/releases). Each `.zip` has the executable, `graphs/` and `scripts/`: unpack it anywhere and run `grafuria` (`grafuria.exe` on Windows). `grafuria --version` tells which version you have.
+
+The executables are not signed, so the system may warn the first time:
+
+* **macOS**: "cannot be verified". Right-click the program and choose *Open*, or allow it in *System Settings → Privacy & Security*.
+* **Windows**: "Windows protected your PC". Click *More info → Run anyway*.
+
 ### Build
 
 You need [Go](https://go.dev/dl/) (the minimum version is in `go.mod`). In the project folder:
@@ -218,7 +227,18 @@ $ sh ci/run-tests.sh      # everything the CI runs
 
 `tests/conformance/` checks the web server only through HTTP and the WebSocket protocol, starting it as an external program (by default it builds this Go server; `GRAFURIA_SERVER` chooses another). It needs Python with `websockets` (`tests/conformance/requirements.txt`).
 
-The CI (GitHub Actions) runs `ci/run-tests.sh` on every push to `main`, with the race detector. A Codeberg workflow (`.forgejo/workflows/`) is included and runs if Actions is enabled there.
+The CI (GitHub Actions) runs `ci/run-tests.sh` on every push to `main`, with the race detector.
+
+### Releases
+
+Pushing a tag `v*` publishes a release (`.github/workflows/release.yml`): the tests run, `ci/build-release.sh` builds and packs every system, and the zips go to the Releases page. Tags with a dash (`v3.0.0-beta.1`) become pre-releases.
+
+```sh
+$ git tag -a v3.0.0 -m "Grafuria 3.0.0"
+$ git push github v3.0.0
+```
+
+`sh ci/build-release.sh v3.0.0` builds the same packages locally, in `dist/`. A Codeberg workflow (`.forgejo/workflows/`) is included and runs if Actions is enabled there.
 
 ---
 

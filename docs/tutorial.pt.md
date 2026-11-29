@@ -17,7 +17,14 @@ Este tutorial tem duas partes:
 
 O Grafuria é **um programa só**, o `grafuria` (no Windows, `grafuria.exe`). Ele precisa ficar na mesma pasta que as pastas `graphs/` (os grafos) e `scripts/` (os algoritmos).
 
-Se você recebeu o programa pronto, pule para "abrir". Para gerá-lo a partir do código, instale o [Go](https://go.dev/dl/) e, na pasta do Grafuria, rode uma vez:
+O jeito mais fácil é baixar o pacote pronto do seu sistema na [página de Releases](https://github.com/saulopz/grafuria/releases) e descompactar em qualquer lugar. Ele já traz o programa e as duas pastas.
+
+Na primeira vez, o sistema pode desconfiar, porque o programa não é assinado:
+
+- **macOS** ("não pode ser verificado"): clique com o botão direito no programa e escolha *Abrir*.
+- **Windows** ("O Windows protegeu o computador"): clique em *Mais informações* e depois em *Executar assim mesmo*.
+
+Se preferir gerar o programa a partir do código, instale o [Go](https://go.dev/dl/) e, na pasta do Grafuria, rode uma vez:
 
 ```sh
 go build -o grafuria ./cmd/grafuria
@@ -29,7 +36,7 @@ Para **abrir**, na pasta do Grafuria:
 ./grafuria
 ```
 
-No Windows: `grafuria.exe`.
+No Windows: `grafuria.exe`. Também dá para abrir com **duplo clique**: o Grafuria encontra as pastas ao lado dele.
 
 O navegador abre sozinho. Se não abrir, copie o endereço que aparece no terminal (algo como `http://127.0.0.1:8765/`).
 
