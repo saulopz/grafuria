@@ -8,7 +8,7 @@ import (
 	"io/fs"
 )
 
-//go:embed src/grafuria/webui/static
+//go:embed web/static
 var static embed.FS
 
 //go:embed docs
@@ -16,7 +16,7 @@ var docs embed.FS
 
 // Static returns the page files (index.html, app.js, vendor/...).
 func Static() fs.FS {
-	sub, err := fs.Sub(static, "src/grafuria/webui/static")
+	sub, err := fs.Sub(static, "web/static")
 	if err != nil {
 		panic(err) // the path is fixed at compile time
 	}

@@ -7,10 +7,11 @@ implementation can be checked: the Python one today, the Go one later.
 
 The server is started as an external program:
 
-    GRAFURIA_SERVER="./grafuria-go --web" python3 -m unittest tests/conformance/test_protocol.py
+    GRAFURIA_SERVER="./grafuria --web" python3 -m unittest tests/conformance/test_protocol.py
 
-Without GRAFURIA_SERVER, the Python server is used. The command must
-accept these options and print a line containing the address:
+Without GRAFURIA_SERVER, the Go server of this project is built with
+`go build` and used. The command must accept these options and print a
+line containing the address:
 
     --no-browser --graphs=DIR --scripts=DIR
     "... http://127.0.0.1:PORT/ ..."
@@ -26,7 +27,6 @@ import re
 import shlex
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -42,7 +42,17 @@ try:
 except ImportError:
     HAS_WEBSOCKETS = False
 
-DEFAULT_SERVER = f"{shlex.quote(sys.executable)} {shlex.quote(os.path.join(ROOT, 'main.py'))} --web"
+_built_server = None
+
+
+def default_server() -> str:
+    """Builds the Go server once (into a temporary folder) and returns its command."""
+    global _built_server
+    if _built_server is None:
+        out = os.path.join(tempfile.mkdtemp(prefix="grafuria-"), "grafuria")
+        subprocess.run(["go", "build", "-o", out, "./cmd/grafuria"], cwd=ROOT, check=True)
+        _built_server = f"{shlex.quote(out)} --web"
+    return _built_server
 TIMEOUT = 20  # seconds for any single expectation
 
 BROKEN_LUA = 'local x = 1\nlocal n = nil\nprint(n.field)\n'
@@ -61,7 +71,7 @@ class Server:
         os.makedirs(os.path.join(self.scripts, "conformance"))
         with open(os.path.join(self.scripts, "conformance", "broken.lua"), "w") as f:
             f.write(BROKEN_LUA)
-        command = shlex.split(os.environ.get("GRAFURIA_SERVER", DEFAULT_SERVER))
+        command = shlex.split(os.environ.get("GRAFURIA_SERVER") or default_server())
         command += ["--no-browser", f"--graphs={self.graphs}", f"--scripts={self.scripts}"]
         # cwd is the project: Lua scripts use dofile("scripts/...").
         self.process = subprocess.Popen(

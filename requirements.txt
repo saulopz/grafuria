@@ -1,4 +1,0 @@
-lupa
-Pillow
-fastapi
-uvicorn[standard]

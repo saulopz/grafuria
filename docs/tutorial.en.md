@@ -2,12 +2,12 @@
 
 Grafuria is for **drawing graphs and watching algorithms work on them**, step by step, on the screen.
 
-Algorithms are written in **Lua** or **Python**.
+Algorithms are written in **Lua**.
 
 This tutorial has two parts:
 
 1. **Using Grafuria**: open it, run ready-made algorithms, draw and save graphs.
-2. **Writing your first algorithm**, in Lua and in Python.
+2. **Writing your first algorithm**, in Lua.
 
 *Leia este tutorial em português: [versão em português](tutorial.pt.md).*
 
@@ -15,23 +15,23 @@ This tutorial has two parts:
 
 ## 1. Install and open
 
-You need **Python 3.10 or newer**.
+Grafuria is **a single program**, `grafuria` (on Windows, `grafuria.exe`). It must stay in the same folder as the `graphs/` (graphs) and `scripts/` (algorithms) folders.
 
-In the Grafuria folder, install the dependencies once:
-
-```sh
-pip install -r requirements.txt
-```
-
-Then, to open it:
+If you received the program ready, skip to "open it". To build it from the source code, install [Go](https://go.dev/dl/) and, in the Grafuria folder, run once:
 
 ```sh
-python3 main.py --web
+go build -o grafuria ./cmd/grafuria
 ```
+
+To **open it**, in the Grafuria folder:
+
+```sh
+./grafuria
+```
+
+On Windows: `grafuria.exe`.
 
 The browser opens by itself. If it does not, copy the address shown in the terminal (something like `http://127.0.0.1:8765/`).
-
-On Windows, use `python` instead of `python3`.
 
 To close it, go back to the terminal and press **Ctrl+C**.
 
@@ -149,8 +149,7 @@ In the `scripts/` folder. Each algorithm is a `.lua` or `.py` file.
 
 The algorithm of this tutorial is ready in `scripts/tutorial/`:
 
-- `walk.lua`: the Lua version;
-- `walk.py`: the same thing in Python;
+- `walk.lua`: the algorithm;
 - `walk.json`: the **parameters** (same name as the script).
 
 ### The code, piece by piece
@@ -216,7 +215,7 @@ end
 Two calls deserve attention:
 
 - **`app:step()`** makes the pause that lets you **see** the algorithm work. The lower the speed, the longer the pause.
-- **`app:is_stopped()`** becomes true when someone presses **Stop**. A loop that does not ask it cannot be interrupted.
+- **`app:is_stopped()`** becomes true when someone presses **Stop**. If the loop does not ask, Grafuria interrupts the script by force, in the middle of whatever it is doing. By asking, your script can end properly: log how far it got, for example.
 
 **The result:**
 
@@ -240,20 +239,17 @@ Sometimes it visits all 8 vertices, sometimes it gets stuck earlier. That is the
 
 **To change the algorithm**, edit the file in your favourite editor, save it and press **Play** again. Grafuria reads the file on every run.
 
-### The same thing in Python
+### Colon, not dot
 
-The file `walk.py` does exactly the same. The differences are in the language:
+Note that methods are called with a **colon**: `vertex:get_id()`, not `vertex.get_id()`.
 
-| Lua | Python |
-|---|---|
-| `app:log(...)` (colon) | `app.log(...)` (dot) |
-| positions from **1** to n | positions from **0** to n-1 |
-| `math.random(1, n)` | `random.randint(0, n - 1)` |
-| `nil`, `true`, `false` | `None`, `True`, `False` |
-| `"a" .. x` | `f"a{x}"` |
-| `for i = 1, n do ... end` | `for i in range(n):` |
+In Lua, `:` hands the object itself to the method. With `.`, the method is called "without an owner" and does not know which vertex it is about. It is the most common mistake of Lua beginners, and Grafuria says so clearly:
 
-The most important difference is **positions**: `app:get_vertex(1)` in Lua is `app.get_vertex(0)` in Python.
+```
+walk.lua:15: Vertex method called without the object: use ':' as in vertex:get_id()
+```
+
+And remember: in Lua, positions start at **1**. `app:get_vertex(1)` is the first vertex; `app:get_vertex(0)` does not exist and returns `nil`.
 
 ### Parameters
 
@@ -277,7 +273,7 @@ A numeric parameter can have limits, with `_min` and `_max`:
 }
 ```
 
-In the desktop interface this becomes a slider. In the web interface, for now, parameters are only displayed: to change them, edit the `.json`.
+For now, the interface only displays the parameters: to change them, edit the `.json` and press **Play** again.
 
 ---
 
@@ -293,7 +289,7 @@ Compare both versions on `chessboard.json`.
 
 **3. Measure the time**
 Measure how long the walk takes and report it with `app:set_execution_time(seconds)`. The time shows in the status.
-Hint: in Lua, `os.clock()`; in Python, `time.perf_counter()`.
+Hint: `os.clock()` returns the processor time in seconds.
 
 **4. Go back**
 When the walk gets stuck, it gives up. What if it went back one step and tried another neighbour? That is **backtracking**.
@@ -302,7 +298,7 @@ After trying, compare with `scripts/hamilton_brute.lua`.
 **To compare versions over many runs**, Grafuria runs without a window and prints a table:
 
 ```sh
-python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/walk.lua runs=100 seed=1
+./grafuria --headless graph=graphs/chessboard.json script=scripts/tutorial/walk.lua runs=100 seed=1
 ```
 
 ---
@@ -320,7 +316,7 @@ python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/
 | `set_execution_time(seconds)` | reports the time spent |
 | `get_var(name)` | reads a parameter from the `.json` |
 | `get_vertex_size()` | number of vertices |
-| `get_vertex(position)` | vertex by position (Lua 1..n, Python 0..n-1) |
+| `get_vertex(position)` | vertex by position, from 1 to n |
 | `get_vertex_by_id(id)` | vertex by its id in the file |
 
 ### Vertex
@@ -331,7 +327,7 @@ python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/
 | `get_x()`, `get_y()` | position |
 | `get_state()`, `set_state(state)` | reads or changes the state (the colour) |
 | `get_edge_size()` | number of edges |
-| `get_edge(position)` | edge by position (Lua 1..n, Python 0..n-1) |
+| `get_edge(position)` | edge by position, from 1 to n |
 | `get_adjacent(edge)` | the vertex on the other side of the edge |
 | `get_edge_to(vertex)` | the edge to another vertex (or nothing) |
 | `is_connected(vertex)` | true if they are neighbours |
@@ -354,8 +350,8 @@ python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/
 
 - **"Choose a graph and a script first."**: the graph or the script is missing.
 - **Script error**: the message shows in the log, in italics, with the file and line of the problem.
-- **I cannot stop the algorithm**: the loop must ask `app:is_stopped()`.
-- **Unexpected `nil` or `None`**: check positions. Lua starts at 1; Python at 0.
+- **"method called without the object: use ':'"**: replace `.` with `:` in the call (`vertex:get_id()`).
+- **Unexpected `nil`**: check positions. In Lua they start at 1.
 - **My script is not in the list**: it must be inside the `scripts/` folder.
 - **I changed the script and nothing changed**: save the file and press **Play** again.
 - **Port 8765 is busy**: Grafuria uses the next free one. The right address shows in the terminal.

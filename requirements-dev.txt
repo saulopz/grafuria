@@ -1,3 +1,0 @@
--r requirements.txt
-# tests: protocol conformance (WebSocket client)
-websockets

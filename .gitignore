@@ -1,45 +1,18 @@
-# Ignore everything by default
-/*
+# Build output
+/grafuria
+/grafuria.exe
+/dist/
 
-# Include all files in the project root folder
-!/*.*
-
-# Ignore
-/*.cvs
-/*.csv
+# Local data and preferences (from older versions)
 /settings.json
+/execution_history.csv
+/execution_history.cvs
 
-# Include the 'graph' subfolder and its files, but not its subdirectories
-!graphs/
-graphs/*/
-
-# Include the 'lua' subfolder and its files, but not its subdirectories
-!scripts/
-scripts/*/
-!scripts/nemertea/
-!scripts/tutorial/
-
-
-# Ignore the __pycache__ folder and its contents
+# Python (only the conformance tests use it)
 __pycache__/
-.vscode/
-.git/
-.idea/
-teste/
-
-# Include the tests folder
-!tests/
-
-# Include the source package
-!src/
-
-# CI support files; local CI virtualenv
-!ci/
 /.venv*/
 
-# Documentation
-!docs/
-
-# Go code
-!internal/
-!cmd/
+# Editors and system files
+.idea/
+.vscode/
+.DS_Store

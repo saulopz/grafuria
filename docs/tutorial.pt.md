@@ -2,12 +2,12 @@
 
 O Grafuria serve para **desenhar grafos e ver algoritmos trabalhando sobre eles**, passo a passo, na tela.
 
-Os algoritmos são escritos em **Lua** ou **Python**.
+Os algoritmos são escritos em **Lua**.
 
 Este tutorial tem duas partes:
 
 1. **Usar o Grafuria**: abrir, rodar algoritmos prontos, desenhar e salvar grafos.
-2. **Escrever o seu primeiro algoritmo**, em Lua e em Python.
+2. **Escrever o seu primeiro algoritmo**, em Lua.
 
 *Read this tutorial in English: [English version](tutorial.en.md).*
 
@@ -15,23 +15,23 @@ Este tutorial tem duas partes:
 
 ## 1. Instalar e abrir
 
-Você precisa do **Python 3.10 ou mais novo**.
+O Grafuria é **um programa só**, o `grafuria` (no Windows, `grafuria.exe`). Ele precisa ficar na mesma pasta que as pastas `graphs/` (os grafos) e `scripts/` (os algoritmos).
 
-Na pasta do Grafuria, instale as dependências uma vez:
-
-```sh
-pip install -r requirements.txt
-```
-
-Depois, para abrir:
+Se você recebeu o programa pronto, pule para "abrir". Para gerá-lo a partir do código, instale o [Go](https://go.dev/dl/) e, na pasta do Grafuria, rode uma vez:
 
 ```sh
-python3 main.py --web
+go build -o grafuria ./cmd/grafuria
 ```
+
+Para **abrir**, na pasta do Grafuria:
+
+```sh
+./grafuria
+```
+
+No Windows: `grafuria.exe`.
 
 O navegador abre sozinho. Se não abrir, copie o endereço que aparece no terminal (algo como `http://127.0.0.1:8765/`).
-
-No Windows, use `python` no lugar de `python3`.
 
 Para fechar, volte ao terminal e aperte **Ctrl+C**.
 
@@ -149,8 +149,7 @@ Na pasta `scripts/`. Cada algoritmo é um arquivo `.lua` ou `.py`.
 
 O algoritmo deste tutorial já está pronto em `scripts/tutorial/`:
 
-- `walk.lua`: a versão em Lua;
-- `walk.py`: a mesma coisa em Python;
+- `walk.lua`: o algoritmo;
 - `walk.json`: os **parâmetros** (tem o mesmo nome do script).
 
 ### O código, por partes
@@ -216,7 +215,7 @@ end
 Duas chamadas merecem atenção:
 
 - **`app:step()`** faz a pausa que permite **ver** o algoritmo trabalhar. Quanto menor a velocidade, maior a pausa.
-- **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Stop**. Um laço que não pergunta isso não pode ser interrompido.
+- **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Stop**. Se o laço não pergunta, o Grafuria interrompe o script à força, no meio do que estiver fazendo. Perguntando, o seu script pode terminar direito: escrever no log até onde chegou, por exemplo.
 
 **O resultado:**
 
@@ -240,20 +239,17 @@ O `set_solved` decide se aparece **✓ Solved** ou **✗ Not solved**.
 
 **Para mudar o algoritmo**, edite o arquivo no seu editor preferido, salve e aperte **Play** de novo. O Grafuria lê o arquivo a cada execução.
 
-### A mesma coisa em Python
+### Dois-pontos, não ponto
 
-O arquivo `walk.py` faz exatamente o mesmo. As diferenças são de linguagem:
+Repare que os métodos são chamados com **dois-pontos**: `vertex:get_id()`, e não `vertex.get_id()`.
 
-| Lua | Python |
-|---|---|
-| `app:log(...)` (dois-pontos) | `app.log(...)` (ponto) |
-| posições de **1** a n | posições de **0** a n-1 |
-| `math.random(1, n)` | `random.randint(0, n - 1)` |
-| `nil`, `true`, `false` | `None`, `True`, `False` |
-| `"a" .. x` | `f"a{x}"` |
-| `for i = 1, n do ... end` | `for i in range(n):` |
+Em Lua, o `:` entrega o próprio objeto ao método. Com `.`, o método é chamado "sem dono" e não sabe de qual vértice se trata. É o erro mais comum de quem começa em Lua, e o Grafuria avisa com uma mensagem clara:
 
-O cuidado mais importante é o das **posições**: `app:get_vertex(1)` em Lua é `app.get_vertex(0)` em Python.
+```
+walk.lua:15: Vertex method called without the object: use ':' as in vertex:get_id()
+```
+
+E lembre: em Lua, as posições começam em **1**. `app:get_vertex(1)` é o primeiro vértice; `app:get_vertex(0)` não existe e devolve `nil`.
 
 ### Parâmetros
 
@@ -277,7 +273,7 @@ Um parâmetro numérico pode ganhar limites, com `_min` e `_max`:
 }
 ```
 
-Na interface de desktop, isso vira um controle deslizante. Na interface web, por enquanto, os parâmetros são só exibidos: para mudar, edite o `.json`.
+Por enquanto, a interface só exibe os parâmetros: para mudar, edite o `.json` e aperte **Play** de novo.
 
 ---
 
@@ -293,7 +289,7 @@ Compare as duas versões no `chessboard.json`.
 
 **3. Medir o tempo**
 Meça quanto tempo o passeio leva e informe com `app:set_execution_time(segundos)`. O tempo aparece no status.
-Dica: em Lua, `os.clock()`; em Python, `time.perf_counter()`.
+Dica: `os.clock()` devolve o tempo de processador em segundos.
 
 **4. Voltar atrás**
 Quando o passeio trava, ele desiste. E se voltasse um passo e tentasse outro vizinho? Isso é **backtracking**.
@@ -302,7 +298,7 @@ Depois de tentar, compare com `scripts/hamilton_brute.lua`.
 **Para comparar versões com muitas execuções**, o Grafuria roda sem janela e gera uma tabela:
 
 ```sh
-python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/walk.lua runs=100 seed=1
+./grafuria --headless graph=graphs/chessboard.json script=scripts/tutorial/walk.lua runs=100 seed=1
 ```
 
 ---
@@ -320,7 +316,7 @@ python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/
 | `set_execution_time(segundos)` | informa o tempo gasto |
 | `get_var(nome)` | lê um parâmetro do `.json` |
 | `get_vertex_size()` | número de vértices |
-| `get_vertex(posição)` | vértice pela posição (Lua 1..n, Python 0..n-1) |
+| `get_vertex(posição)` | vértice pela posição, de 1 a n |
 | `get_vertex_by_id(id)` | vértice pelo id do arquivo |
 
 ### Vértice
@@ -331,7 +327,7 @@ python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/
 | `get_x()`, `get_y()` | posição |
 | `get_state()`, `set_state(estado)` | lê ou muda o estado (a cor) |
 | `get_edge_size()` | número de arestas |
-| `get_edge(posição)` | aresta pela posição (Lua 1..n, Python 0..n-1) |
+| `get_edge(posição)` | aresta pela posição, de 1 a n |
 | `get_adjacent(aresta)` | o vértice do outro lado da aresta |
 | `get_edge_to(vértice)` | a aresta até outro vértice (ou nada) |
 | `is_connected(vértice)` | verdadeiro se são vizinhos |
@@ -354,8 +350,8 @@ python3 main.py --headless graph=graphs/chessboard.json script=scripts/tutorial/
 
 - **"Choose a graph and a script first."**: falta escolher o grafo ou o script.
 - **Erro no script**: a mensagem aparece no log, em itálico, com o arquivo e a linha do problema.
-- **Não consigo parar o algoritmo**: o laço precisa perguntar `app:is_stopped()`.
-- **`nil` ou `None` inesperado**: confira as posições. Lua começa em 1; Python, em 0.
+- **"method called without the object: use ':'"**: troque `.` por `:` na chamada (`vertex:get_id()`).
+- **`nil` inesperado**: confira as posições. Em Lua, elas começam em 1.
 - **Meu script não aparece na lista**: ele precisa estar dentro da pasta `scripts/`.
 - **Mudei o script e nada mudou**: salve o arquivo e aperte **Play** de novo.
 - **A porta 8765 está ocupada**: o Grafuria usa a próxima livre. O endereço certo aparece no terminal.
