@@ -1,6 +1,8 @@
-// Command grafuria starts the Grafuria web interface.
+// Command grafuria starts the Grafuria web interface, or runs scripts
+// without interface for experiments.
 //
 //	grafuria --web [--no-browser] [--port=N] [--graphs=DIR] [--scripts=DIR]
+//	grafuria --headless graph=PATH script=PATH [runs=N] [seed=S] [workers=N] ...
 //
 // Run it from the folder that holds graphs/ and scripts/ (Lua scripts use
 // dofile("scripts/...")). The first line printed is the address:
@@ -22,12 +24,20 @@ import (
 	"time"
 
 	"github.com/saulopz/grafuria"
+	"github.com/saulopz/grafuria/internal/headless"
 	"github.com/saulopz/grafuria/internal/server"
 	"github.com/saulopz/grafuria/internal/session"
 )
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	args := os.Args[1:]
+	for i, arg := range args {
+		if arg == "--headless" {
+			rest := append(append([]string{}, args[:i]...), args[i+1:]...)
+			os.Exit(headless.Main(rest, os.Stdout, os.Stderr))
+		}
+	}
+	if err := run(args); err != nil {
 		fmt.Fprintln(os.Stderr, "grafuria:", err)
 		os.Exit(1)
 	}

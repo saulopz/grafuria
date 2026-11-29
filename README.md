@@ -317,10 +317,21 @@ $ go build -o grafuria-go ./cmd/grafuria
 | `internal/graph` | graph model and JSON files |
 | `internal/script` | Lua scripts (gopher-lua), same API as before |
 | `internal/session` | loaded graph and script, play/pause/stop/speed, editing commands |
+| `internal/headless` | batch runs without interface |
 | `internal/server` | HTTP and the WebSocket protocol |
 | `cmd/grafuria` | the program |
 
 The Go server passes the same conformance suite as the Python one.
+
+The headless mode is also in Go, with the same arguments and output as
+the Python one, plus `workers=N` to run several executions at once
+(faster batches; keep `workers=1` when measuring time, since parallel
+runs compete for the processor):
+
+```sh
+$ go run ./cmd/grafuria --headless graph=graphs/dodecahedron.json \
+      script=scripts/nemertea/nemertea.lua runs=100 seed=42 workers=8
+```
 
 ### Tests
 
