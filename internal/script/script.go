@@ -13,9 +13,7 @@ package script
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -77,29 +75,6 @@ func Run(ctx context.Context, path string, g *graph.Graph, host Host, seed int64
 		return &Error{Message: firstLine(err)}
 	}
 	return nil
-}
-
-// LoadParameters reads the parameters of a script: the file with the same
-// name and .json, without the *_min / *_max limits. No file, no parameters.
-func LoadParameters(path string) (map[string]any, error) {
-	data, err := os.ReadFile(strings.TrimSuffix(path, filepath.Ext(path)) + ".json")
-	if errors.Is(err, os.ErrNotExist) {
-		return map[string]any{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	all := map[string]any{}
-	if err := json.Unmarshal(data, &all); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	params := map[string]any{}
-	for k, v := range all {
-		if !strings.HasSuffix(k, "_min") && !strings.HasSuffix(k, "_max") {
-			params[k] = v
-		}
-	}
-	return params, nil
 }
 
 // firstLine keeps "file:line: message" and drops the Lua stack traceback.

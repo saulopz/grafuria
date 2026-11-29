@@ -223,18 +223,8 @@ const handlers = {
     setCanvasMode("");
     finishedState = "";
   },
-  script(m) {
-    $("script-select").value = m.name;
-    const params = $("params");
-    params.innerHTML = "";
-    const entries = Object.entries(m.params);
-    if (!entries.length) params.innerHTML = "<dt>none</dt>";
-    for (const [key, value] of entries) {
-      const dt = document.createElement("dt"); dt.textContent = key;
-      const dd = document.createElement("dd"); dd.textContent = String(value);
-      params.append(dt, dd);
-    }
-  },
+  script(m) { showParams(m); },
+  params_saved(m) { setStatus(`Parameters saved in ${m.file}`); },
   vertex_added(m) {
     cy.add(nodeElement(m.vertex));
     select({ kind: "v", id: m.vertex.id });
@@ -289,6 +279,71 @@ const handlers = {
   error(m) { setStatus("⚠ " + m.message); },
 };
 
+// ---- script parameters ----
+// Each parameter gets a control by kind: checkbox (bool), slider (number
+// with _min/_max in the .json), number box (other numbers), text box.
+// Changes go to the server, which validates them and answers with the
+// updated list; they apply to the next run and stay out of the file
+// until "Save as default".
+
+function formatNumber(value) {
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(6)));
+}
+
+function showParams(m) {
+  $("script-select").value = m.name;
+  const box = $("params");
+  box.innerHTML = "";
+  const fields = m.fields || [];
+  $("param-buttons").hidden = !fields.length;
+  $("params-reset").disabled = $("params-save").disabled = !m.modified;
+  if (m.problem) { box.innerHTML = '<p class="none"></p>'; box.firstChild.textContent = "⚠ " + m.problem; return; }
+  if (!fields.length) { box.innerHTML = '<p class="none">none</p>'; return; }
+  for (const f of fields) box.append(paramControl(f));
+}
+
+function paramControl(f) {
+  const row = document.createElement("label");
+  row.className = "param" + (f.value !== f.default ? " changed" : "");
+  row.title = `Default (in the .json): ${f.kind === "number" ? formatNumber(f.default) : f.default}`;
+  const name = document.createElement("span");
+  name.textContent = f.name;
+  row.append(name);
+  const commit = (value) => send({ cmd: "set_param", name: f.name, value });
+
+  if (f.kind === "bool") {
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.checked = f.value;
+    input.addEventListener("change", () => commit(input.checked));
+    row.append(input);
+  } else if (f.kind === "number" && f.min !== undefined) {
+    const out = document.createElement("output");
+    out.textContent = formatNumber(f.value);
+    const input = document.createElement("input");
+    input.type = "range"; input.min = f.min; input.max = f.max; input.step = f.step; input.value = f.value;
+    input.addEventListener("input", () => { out.textContent = formatNumber(Number(input.value)); });
+    input.addEventListener("change", () => commit(Number(input.value)));
+    const limits = document.createElement("div");
+    limits.className = "limits";
+    limits.innerHTML = "<span></span><span></span>";
+    limits.children[0].textContent = formatNumber(f.min);
+    limits.children[1].textContent = formatNumber(f.max);
+    row.append(out, input, limits);
+  } else if (f.kind === "number") {
+    const input = document.createElement("input");
+    input.type = "number"; input.step = "any"; input.value = f.value;
+    input.addEventListener("change", () => commit(input.value));
+    row.append(input);
+  } else {
+    const input = document.createElement("input");
+    input.type = "text"; input.value = f.kind === "text" ? f.value : JSON.stringify(f.value);
+    input.disabled = f.kind !== "text";
+    input.addEventListener("change", () => commit(input.value));
+    row.append(input);
+  }
+  return row;
+}
+
 function send(message) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
 }
@@ -329,6 +384,8 @@ $("play").onclick = () => {
   }
   send({ cmd: "play" });
 };
+$("params-reset").onclick = () => send({ cmd: "reset_params" });
+$("params-save").onclick = () => send({ cmd: "save_params" });
 $("pause").onclick = () => send({ cmd: "pause" });
 $("stop").onclick = () => send({ cmd: "stop" });
 $("clear").onclick = () => {

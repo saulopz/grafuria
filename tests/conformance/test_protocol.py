@@ -57,6 +57,23 @@ TIMEOUT = 20  # seconds for any single expectation
 
 BROKEN_LUA = 'local x = 1\nlocal n = nil\nprint(n.field)\n'
 
+# Logs the parameters it received, to check what a run sees.
+ECHO_LUA = (
+    'app:log("depth=" .. tostring(app:get_var("depth")) .. " cycle=" .. tostring(app:get_var("cycle"))'
+    ' .. " label=" .. tostring(app:get_var("label")) .. " rate=" .. tostring(app:get_var("rate")))\n'
+)
+ECHO_JSON = """{
+    "cycle": true,
+    "depth": 7,
+    "depth_min": 1,
+    "depth_max": 20,
+    "label": "x",
+    "rate": 0.5,
+    "rate_min": 0,
+    "rate_max": 1
+}
+"""
+
 
 class Server:
     """Starts the server under test with temporary graphs/ and scripts/."""
@@ -71,6 +88,10 @@ class Server:
         os.makedirs(os.path.join(self.scripts, "conformance"))
         with open(os.path.join(self.scripts, "conformance", "broken.lua"), "w") as f:
             f.write(BROKEN_LUA)
+        with open(os.path.join(self.scripts, "conformance", "echo.lua"), "w") as f:
+            f.write(ECHO_LUA)
+        with open(os.path.join(self.scripts, "conformance", "echo.json"), "w") as f:
+            f.write(ECHO_JSON)
         command = shlex.split(os.environ.get("GRAFURIA_SERVER") or default_server())
         command += ["--no-browser", f"--graphs={self.graphs}", f"--scripts={self.scripts}"]
         # cwd is the project: Lua scripts use dofile("scripts/...").
@@ -395,6 +416,93 @@ class TestRunning(ConformanceBase):
         self.assertEqual(greeting["graph"]["name"], "cube.json")
         self.assertEqual(greeting["script"]["name"], "tutorial/walk.lua")
         self.assertEqual(greeting["script"]["params"], {"start": -1})
+
+
+class TestParameters(ConformanceBase):
+    """Script parameters changed from the interface."""
+
+    def setUp(self):
+        with open(os.path.join(self.server.scripts, "conformance", "echo.json"), "w") as f:
+            f.write(ECHO_JSON)
+
+    def run_echo(self, c) -> str:
+        c.send(cmd="play")
+        messages = c.until("finished")
+        c.until("status")
+        lines = [l["text"] for m in messages if m["type"] == "log" for l in m["lines"]]
+        return next(l for l in lines if l.startswith("depth="))
+
+    def test_fields_keep_file_order_kinds_and_limits(self):
+        c = self.client()
+        script = c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        self.assertEqual(script["params"], {"cycle": True, "depth": 7, "label": "x", "rate": 0.5})
+        self.assertFalse(script["modified"])
+        fields = script["fields"]
+        self.assertEqual([f["name"] for f in fields], ["cycle", "depth", "label", "rate"])
+        self.assertEqual([f["kind"] for f in fields], ["bool", "number", "text", "number"])
+        depth, rate = fields[1], fields[3]
+        self.assertEqual((depth["min"], depth["max"], depth["step"]), (1, 20, 1))
+        self.assertEqual((rate["min"], rate["max"]), (0, 1))
+        self.assertAlmostEqual(rate["step"], 0.01)
+        self.assertNotIn("min", fields[0])
+
+    def test_changes_apply_to_the_next_run_and_reach_every_page(self):
+        c = self.client()
+        c.cmd("graph", cmd="load_graph", name="cube.json")
+        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        self.assertEqual(self.run_echo(c), "depth=7 cycle=true label=x rate=0.5")
+        with self.server.client() as other:
+            other.until("status")
+            c.send(cmd="set_param", name="depth", value=12)
+            self.assertEqual(other.until("script")[-1]["params"]["depth"], 12)
+        c.until("script")
+        c.cmd("script", cmd="set_param", name="cycle", value=False)
+        c.cmd("script", cmd="set_param", name="label", value="hello")
+        script = c.cmd("script", cmd="set_param", name="rate", value="0.25")  # text from a number box
+        self.assertTrue(script["modified"])
+        self.assertEqual(self.run_echo(c), "depth=12 cycle=false label=hello rate=0.25")
+        reset = c.cmd("script", cmd="reset_params")
+        self.assertFalse(reset["modified"])
+        self.assertEqual(self.run_echo(c), "depth=7 cycle=true label=x rate=0.5")
+
+    def test_back_to_the_file_value_is_not_a_change(self):
+        c = self.client()
+        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        self.assertTrue(c.cmd("script", cmd="set_param", name="depth", value=3)["modified"])
+        self.assertFalse(c.cmd("script", cmd="set_param", name="depth", value=7)["modified"])
+
+    def test_invalid_values_are_refused(self):
+        c = self.client()
+        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        for name, value in [("depth", 21), ("depth", 0), ("depth", 2.5), ("depth", "abc"),
+                            ("cycle", "yes"), ("label", 3), ("rate", 1.5), ("nope", 1)]:
+            with self.subTest(name=name, value=value):
+                self.assertIn("message", c.cmd("error", cmd="set_param", name=name, value=value))
+        self.assertFalse(c.cmd("script", cmd="load_script", name="conformance/echo.lua")["modified"])
+
+    def test_loading_a_script_forgets_the_changes(self):
+        c = self.client()
+        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        c.cmd("script", cmd="set_param", name="depth", value=3)
+        c.cmd("script", cmd="load_script", name="tutorial/walk.lua")
+        script = c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        self.assertEqual(script["params"]["depth"], 7)
+
+    def test_save_as_default_writes_the_json(self):
+        c = self.client()
+        c.cmd("script", cmd="load_script", name="conformance/echo.lua")
+        c.cmd("script", cmd="set_param", name="depth", value=9)
+        c.cmd("script", cmd="set_param", name="cycle", value=False)
+        c.send(cmd="save_params")
+        messages = c.until("params_saved")
+        self.assertEqual(messages[-1]["file"], "echo.json")
+        script = [m for m in messages if m["type"] == "script"][-1]
+        self.assertFalse(script["modified"])
+        self.assertEqual(script["params"]["depth"], 9)
+        with open(os.path.join(self.server.scripts, "conformance", "echo.json")) as f:
+            saved = f.read()
+        self.assertEqual(saved, ECHO_JSON.replace('"depth": 7', '"depth": 9')
+                         .replace('"cycle": true', '"cycle": false'))
 
 
 class TestEditing(ConformanceBase):

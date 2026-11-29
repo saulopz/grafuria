@@ -321,3 +321,64 @@ func TestLoadParameters(t *testing.T) {
 		t.Fatalf("no json: %v %v", p, err)
 	}
 }
+
+func TestReadParametersKeepsOrderAndLimits(t *testing.T) {
+	params, err := ReadParameters("scripts/nemertea/nemertea.lua")
+	if err != nil || len(params) != 2 {
+		t.Fatalf("%+v %v", params, err)
+	}
+	if params[0].Name != "cycle" || params[0].Value != true || params[0].Min != nil {
+		t.Errorf("cycle: %+v", params[0])
+	}
+	deep := params[1]
+	if deep.Name != "deep" || deep.Value != 7.0 || *deep.Min != 1 || *deep.Max != 20 || deep.Step() != 1 {
+		t.Errorf("deep: %+v", deep)
+	}
+}
+
+func TestWriteParametersRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	original, _ := os.ReadFile("scripts/nemertea/nemertea.json")
+	scriptPath := filepath.Join(dir, "nemertea.lua")
+	if err := os.WriteFile(ParametersFile(scriptPath), original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	params, _ := ReadParameters(scriptPath)
+	if err := WriteParameters(scriptPath, params); err != nil {
+		t.Fatal(err)
+	}
+	written, _ := os.ReadFile(ParametersFile(scriptPath))
+	// Same content and the same key order as the hand-written file.
+	if strings.TrimSpace(string(written)) != strings.TrimSpace(string(original)) {
+		t.Fatalf("rewritten file differs:\n%s\n---\n%s", written, original)
+	}
+	params[1].Value = 12.0
+	_ = WriteParameters(scriptPath, params)
+	again, _ := ReadParameters(scriptPath)
+	if again[1].Value != 12.0 || *again[1].Max != 20 {
+		t.Fatalf("after save: %+v", again[1])
+	}
+}
+
+func TestCheckParameter(t *testing.T) {
+	params, _ := ReadParameters("scripts/nemertea/nemertea.lua")
+	cycle, deep := params[0], params[1]
+	ok := []struct {
+		p    Parameter
+		in   any
+		want any
+	}{{cycle, false, false}, {deep, 12.0, 12.0}, {deep, "15", 15.0}, {deep, 1.0, 1.0}, {deep, 20.0, 20.0}}
+	for _, c := range ok {
+		if got, err := c.p.Check(c.in); err != nil || got != c.want {
+			t.Errorf("%s=%v: %v %v", c.p.Name, c.in, got, err)
+		}
+	}
+	for _, c := range []struct {
+		p  Parameter
+		in any
+	}{{cycle, "yes"}, {cycle, 1.0}, {deep, 0.0}, {deep, 21.0}, {deep, 7.5}, {deep, "abc"}, {deep, true}} {
+		if _, err := c.p.Check(c.in); err == nil {
+			t.Errorf("%s=%v must be refused", c.p.Name, c.in)
+		}
+	}
+}

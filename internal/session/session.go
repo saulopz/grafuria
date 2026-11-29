@@ -45,6 +45,9 @@ type Session struct {
 	snapshot   graph.File // graph as last loaded or edited (for new pages)
 	scriptPath string
 	scriptName string
+	// paramOverrides holds values changed in the interface; they apply to
+	// the next runs until reset or saved to the script's .json.
+	paramOverrides map[string]any
 
 	speed   atomic.Int32
 	paused  atomic.Bool
@@ -167,12 +170,106 @@ func (s *Session) graphMessage() Message {
 	return Message{"type": "graph", "name": s.graphName, "graph": data}
 }
 
+// scriptMessage describes the loaded script and its parameters: "params"
+// has the values in use; "fields" has, in file order, what the page needs
+// to draw a control for each one (kind, limits, step, file default).
 func (s *Session) scriptMessage() Message {
+	declared, err := script.ReadParameters(s.scriptPath)
+	params := map[string]any{}
+	fields := []Message{}
+	if err != nil {
+		return Message{"type": "script", "name": s.scriptName, "params": params,
+			"fields": fields, "modified": false, "problem": err.Error()}
+	}
+	for _, p := range declared {
+		value := p.Value
+		if v, ok := s.paramOverrides[p.Name]; ok {
+			value = v
+		}
+		params[p.Name] = value
+		field := Message{"name": p.Name, "value": value, "default": p.Value, "kind": kindOf(p.Value)}
+		if p.Min != nil && p.Max != nil {
+			field["min"], field["max"], field["step"] = *p.Min, *p.Max, p.Step()
+		}
+		fields = append(fields, field)
+	}
+	return Message{"type": "script", "name": s.scriptName, "params": params,
+		"fields": fields, "modified": len(s.paramOverrides) > 0}
+}
+
+func kindOf(v any) string {
+	switch v.(type) {
+	case bool:
+		return "bool"
+	case float64:
+		return "number"
+	case string:
+		return "text"
+	}
+	return "other"
+}
+
+// effectiveParams returns the parameters for a run: the file values (read
+// now, so edits to the .json apply) with the interface changes on top.
+func (s *Session) effectiveParams() (map[string]any, error) {
 	params, err := script.LoadParameters(s.scriptPath)
 	if err != nil {
-		params = map[string]any{}
+		return nil, err
 	}
-	return Message{"type": "script", "name": s.scriptName, "params": params}
+	for name, value := range s.paramOverrides {
+		if _, declared := params[name]; declared {
+			params[name] = value
+		}
+	}
+	return params, nil
+}
+
+func (s *Session) setParam(cmd Message) []Message {
+	if s.scriptPath == "" {
+		return errorMessage("Choose a script first.")
+	}
+	declared, err := script.ReadParameters(s.scriptPath)
+	if err != nil {
+		return errorMessage("Could not read the script parameters: %v", err)
+	}
+	name := str(cmd["name"])
+	for _, p := range declared {
+		if p.Name != name {
+			continue
+		}
+		value, err := p.Check(cmd["value"])
+		if err != nil {
+			return errorMessage("%v", err)
+		}
+		if value == p.Value {
+			delete(s.paramOverrides, name) // back to the file value
+		} else {
+			s.paramOverrides[name] = value
+		}
+		return []Message{s.scriptMessage()}
+	}
+	return errorMessage("Unknown parameter: %s", name)
+}
+
+// saveParams writes the values in use to the script's .json file.
+func (s *Session) saveParams() []Message {
+	if s.scriptPath == "" {
+		return errorMessage("Choose a script first.")
+	}
+	declared, err := script.ReadParameters(s.scriptPath)
+	if err != nil {
+		return errorMessage("Could not read the script parameters: %v", err)
+	}
+	for i, p := range declared {
+		if v, ok := s.paramOverrides[p.Name]; ok {
+			declared[i].Value = v
+		}
+	}
+	if err := script.WriteParameters(s.scriptPath, declared); err != nil {
+		return errorMessage("Could not save the parameters: %v", err)
+	}
+	s.paramOverrides = map[string]any{}
+	return []Message{s.scriptMessage(), {"type": "params_saved", "file": filepath.Base(script.ParametersFile(s.scriptPath))}}
 }
 
 // listFiles returns files under dir with the extension, as sorted
@@ -238,6 +335,16 @@ func (s *Session) Handle(cmd Message) []Message {
 			s.graph.ResetStates()
 		}
 		return []Message{s.status()}
+	case "set_param":
+		return s.setParam(cmd)
+	case "reset_params":
+		if s.scriptPath == "" {
+			return errorMessage("Choose a script first.")
+		}
+		s.paramOverrides = map[string]any{}
+		return []Message{s.scriptMessage()}
+	case "save_params":
+		return s.saveParams()
 	case "speed":
 		value, ok := number(cmd["value"])
 		if !ok {
@@ -294,6 +401,7 @@ func (s *Session) loadScript(name string) []Message {
 		return errorMessage("Script not found: %s", name)
 	}
 	s.scriptPath, s.scriptName = path, name
+	s.paramOverrides = map[string]any{}
 	return []Message{s.scriptMessage()}
 }
 
@@ -307,7 +415,7 @@ func (s *Session) play() []Message {
 	if s.graph == nil || s.scriptPath == "" {
 		return errorMessage("Choose a graph and a script first.")
 	}
-	params, err := script.LoadParameters(s.scriptPath)
+	params, err := s.effectiveParams()
 	if err != nil {
 		return errorMessage("Could not read the script parameters: %v", err)
 	}

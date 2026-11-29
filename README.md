@@ -132,7 +132,7 @@ A `.json` file with the same name as the script holds its parameters:
 }
 ```
 
-Read them with `app:get_var("deep")`. `*_min` / `*_max` are limits and are not passed to the script. The web interface shows the parameters; to change them, edit the file (or override them in headless mode).
+Read them with `app:get_var("deep")`. `*_min` / `*_max` are limits and are not passed to the script. In the web interface each parameter gets a control (checkbox, slider when it has `_min`/`_max`, number or text box). Changes apply to the next run and stay out of the file until you press **Save as default**; **Reset** goes back to the file. In headless mode, override them with `NAME=VALUE`.
 
 ### `app`
 
@@ -198,7 +198,7 @@ Errors point to the script line (`walk.lua:12: ...`) and appear in the log.
 
 * Bidirectional edges (A->B and B->A) are not supported in directed graphs.
 * Self-loops (edges from a vertex to itself) are not supported.
-* Not yet in the web interface (they existed in the Tkinter interface of `v2.0-python`): editing script parameters, drawing areas (`area_add`/`area_close`), the debug mode (toggling elements after a run), and the execution history file.
+* Not yet in the web interface (they existed in the Tkinter interface of `v2.0-python`): drawing areas (`area_add`/`area_close`), the debug mode (toggling elements after a run), and the execution history file.
 
 ---
 

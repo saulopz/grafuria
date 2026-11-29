@@ -56,7 +56,7 @@ To close it, go back to the terminal and press **Ctrl+C**.
   - **Graph**: open, save and create graphs.
   - **Run**: choose the algorithm and control the run.
   - **Selection**: details of the selected vertex or edge.
-  - **Parameters**: the algorithm's parameters.
+  - **Parameters**: the algorithm's parameters, which you can change right there.
   - **View**: display options.
 
 ---
@@ -280,7 +280,21 @@ A numeric parameter can have limits, with `_min` and `_max`:
 }
 ```
 
-For now, the interface only displays the parameters: to change them, edit the `.json` and press **Play** again.
+In the **Parameters** panel, each parameter becomes a control:
+
+- `true`/`false`: a checkbox.
+- a number with `_min` and `_max`: a slider between the limits.
+- another number: a number box.
+- text: a text box.
+
+A change applies from the next **Play** on (if the script is running, the current run keeps the old values). The server checks each value: out of the limits, or fractional when the limits are whole numbers, it refuses and says so in the status bar.
+
+What you change there **does not touch the file**: a `•` next to the name marks what differs from the `.json`. Two buttons take care of that:
+
+- **Reset**: goes back to the values in the `.json`.
+- **Save as default**: writes the current values to the `.json` (keeping the order and the limits).
+
+Choosing another script also drops the changes that were not saved.
 
 ---
 

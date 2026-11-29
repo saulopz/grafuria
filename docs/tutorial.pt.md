@@ -56,7 +56,7 @@ Para fechar, volte ao terminal e aperte **Ctrl+C**.
   - **Graph**: abrir, salvar e criar grafos.
   - **Run**: escolher o algoritmo e controlar a execução.
   - **Selection**: detalhes do vértice ou aresta selecionado.
-  - **Parameters**: os parâmetros do algoritmo.
+  - **Parameters**: os parâmetros do algoritmo, que você pode mudar ali mesmo.
   - **View**: opções de visualização.
 
 ---
@@ -280,7 +280,21 @@ Um parâmetro numérico pode ganhar limites, com `_min` e `_max`:
 }
 ```
 
-Por enquanto, a interface só exibe os parâmetros: para mudar, edite o `.json` e aperte **Play** de novo.
+No painel **Parameters**, cada parâmetro vira um controle:
+
+- `true`/`false`: uma caixa de marcar.
+- número com `_min` e `_max`: um controle deslizante entre os limites.
+- outro número: uma caixa de número.
+- texto: uma caixa de texto.
+
+A mudança vale a partir do próximo **Play** (se o script estiver rodando, a execução atual continua com os valores antigos). O servidor confere cada valor: fora dos limites, ou fracionário quando os limites são inteiros, ele recusa e avisa na barra de status.
+
+O que você muda ali **não altera o arquivo**: um `•` ao lado do nome mostra o que está diferente do `.json`. Dois botões cuidam disso:
+
+- **Reset**: volta aos valores do `.json`.
+- **Save as default**: grava os valores atuais no `.json` (mantendo a ordem e os limites).
+
+Trocar de script também descarta as mudanças que não foram salvas.
 
 ---
 
