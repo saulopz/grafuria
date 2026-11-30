@@ -19,6 +19,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -165,7 +166,7 @@ func errorMessage(format string, args ...any) []Message {
 func (s *Session) files() Message {
 	return Message{
 		"type":       "files",
-		"graphs":     listFiles(s.GraphsDir, ".json"),
+		"graphs":     listFiles(s.GraphsDir, ".json", ".hcp"),
 		"algorithms": algorithm.List(s.AlgorithmsDir),
 	}
 }
@@ -282,10 +283,10 @@ func (s *Session) saveParams() []Message {
 
 // listFiles returns files under dir with the extension, as sorted
 // relative paths with "/" separators.
-func listFiles(dir, ext string) []string {
+func listFiles(dir string, exts ...string) []string {
 	found := []string{}
 	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ext) {
+		if err == nil && !d.IsDir() && slices.Contains(exts, strings.ToLower(filepath.Ext(d.Name()))) {
 			if rel, err := filepath.Rel(dir, path); err == nil {
 				found = append(found, filepath.ToSlash(rel))
 			}
@@ -737,6 +738,11 @@ func (s *Session) reverseEdge(cmd Message) []Message {
 // saveGraph saves into the graphs folder under a plain file name.
 func (s *Session) saveGraph(cmd Message) []Message {
 	name := strings.TrimSpace(str(cmd["name"]))
+	// Grafuria writes JSON: a graph opened from an .hcp file is saved as
+	// .json next to it.
+	if strings.EqualFold(filepath.Ext(name), ".hcp") {
+		name = strings.TrimSuffix(name, filepath.Ext(name)) + ".json"
+	}
 	if !strings.HasSuffix(name, ".json") {
 		name += ".json"
 	}

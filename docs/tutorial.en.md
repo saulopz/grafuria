@@ -175,6 +175,8 @@ Making an undirected graph directed always works: each edge becomes an arrow, in
 
 To **save**, type a name in the field next to **Save** (for example `house`) and press **Save**. The file goes to the `graphs/` folder, as `house.json`.
 
+`.hcp` files (the format of the [FHCP Challenge Set](https://sites.flinders.edu.au/flinders-hamiltonian-cycle-project/fhcp-challenge-set/), hard graphs for the Hamiltonian cycle) can go in `graphs/` too: they appear in the list and open directly, with the vertices on a circle (the format keeps no positions). Saving writes a `.json` copy and leaves the `.hcp` alone.
+
 While an algorithm runs, editing is locked.
 
 ---

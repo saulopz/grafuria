@@ -114,6 +114,8 @@ $ ./grafuria --headless graph=graphs/dodecahedron.json \
 | `log=#$` | print log lines with these prefixes (to stderr) |
 | `NAME=VALUE` | override a parameter from the algorithm's `params.json`; unknown names are rejected |
 
+`graph=` also accepts `.hcp` files (see below).
+
 ---
 
 ## Writing Algorithms
@@ -247,6 +249,17 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 
 ¹ Known result, not checked here by exhaustive search. ² Found by Nemertea.
 
+### HCP files (FHCP Challenge Set)
+
+Grafuria also reads the `.hcp` format (TSPLIB `TYPE : HCP`, with `EDGE_LIST` or `ADJ_LIST`), used by the [FHCP Challenge Set](https://sites.flinders.edu.au/flinders-hamiltonian-cycle-project/fhcp-challenge-set/): 1001 hard Hamiltonian cycle instances, from 66 to 9528 vertices. Put a `.hcp` file in `graphs/` and it appears in the list:
+
+* vertices keep the numbers of the file (1 to n) and are placed on a circle, since the format has no positions; use **Arrange** for another layout;
+* an edge listed twice is kept once; loops and vertices outside 1..n are refused with the line number;
+* **Save** writes a `.json` copy (`graph1.hcp` → `graph1.json`) and never touches the `.hcp`;
+* headless mode reads it directly: `graph=graphs/graph1.hcp`.
+
+If you use these instances in a paper, cite the set: M. Haythorpe, "FHCP Challenge Set: The first set of structurally difficult instances of the Hamiltonian cycle problem", *Bulletin of the ICA* 83 (2018), 98–107.
+
 ---
 
 ## Limitations and Future Work
@@ -260,7 +273,7 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 
 ```
 cmd/grafuria/       the program (web interface and headless mode)
-internal/graph/     graph model and JSON files
+internal/graph/     graph model, JSON and HCP files
 internal/algorithm/ algorithm folders, params.json, Lua (gopher-lua)
 internal/session/   loaded graph and algorithm, play/pause/stop/speed, editing
 internal/server/    HTTP and the WebSocket protocol

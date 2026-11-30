@@ -175,6 +175,8 @@ Transformar um grafo não dirigido em dirigido sempre funciona: cada aresta vira
 
 Para **salvar**, escreva um nome no campo ao lado de **Save** (por exemplo `casa`) e aperte **Save**. O arquivo vai para a pasta `graphs/`, como `casa.json`.
 
+Arquivos `.hcp` (o formato do [FHCP Challenge Set](https://sites.flinders.edu.au/flinders-hamiltonian-cycle-project/fhcp-challenge-set/), com grafos difíceis para o ciclo hamiltoniano) também podem ir para `graphs/`: aparecem na lista e abrem direto, com os vértices em círculo (o formato não guarda posições). Ao salvar, o Grafuria grava uma cópia `.json` e não mexe no `.hcp`.
+
 Enquanto um algoritmo roda, a edição fica travada.
 
 ---

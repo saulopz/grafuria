@@ -357,3 +357,47 @@ func TestLoadingRefusesLoopsInUndirectedFiles(t *testing.T) {
 		t.Fatalf("a loop in a directed file: %v", err)
 	}
 }
+
+// The example of the FHCP Challenge Set page.
+func TestLoadHCP(t *testing.T) {
+	g, err := Load(filepath.Join("testdata", "envelope.hcp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Vertices) != 6 || len(g.Edges) != 9 || !g.Bidirectional {
+		t.Fatalf("%d vertices, %d edges", len(g.Vertices), len(g.Edges))
+	}
+	// The vertices keep the file's numbers: the tour 1-2-3-6-5-4-1 from the
+	// comment is a cycle here.
+	tour := []int{1, 2, 3, 6, 5, 4, 1}
+	for i := 0; i+1 < len(tour); i++ {
+		if g.VertexByID(tour[i]).EdgeTo(g.VertexByID(tour[i+1])) == nil {
+			t.Fatalf("no edge %d-%d", tour[i], tour[i+1])
+		}
+	}
+}
+
+func TestParseHCPVariantsAndErrors(t *testing.T) {
+	adj := "NAME:x\nTYPE : hcp\nDIMENSION : 4\nEDGE_DATA_FORMAT : ADJ_LIST\nEDGE_DATA_SECTION\n1 2 3 -1\n2 3\n4 -1\n-1\nEOF\n"
+	g, err := ParseHCP(strings.NewReader(adj))
+	if err != nil || len(g.Edges) != 4 {
+		t.Fatalf("adjacency list: %v, %v", err, g)
+	}
+	twice := "TYPE : HCP\nDIMENSION : 2\nEDGE_DATA_SECTION\n1 2\n2 1\n-1\n"
+	if g, err := ParseHCP(strings.NewReader(twice)); err != nil || len(g.Edges) != 1 {
+		t.Fatalf("an edge listed twice is kept once: %v", err)
+	}
+	bad := map[string]string{
+		"TYPE : TSP\nDIMENSION : 2\nEDGE_DATA_SECTION\n-1\n":                        `not HCP`,
+		"TYPE : HCP\nDIMENSION : two\nEDGE_DATA_SECTION\n-1\n":                      `bad DIMENSION`,
+		"TYPE : HCP\nDIMENSION : 2\nEDGE_DATA_SECTION\n1 3\n-1\n":                   `line 4: vertex outside 1..2`,
+		"TYPE : HCP\nDIMENSION : 2\nEDGE_DATA_SECTION\n2 2\n-1\n":                   `loop at vertex 2`,
+		"TYPE : HCP\nDIMENSION : 2\n":                                               `no EDGE_DATA_SECTION`,
+		"TYPE : HCP\nDIMENSION : 2\nEDGE_DATA_FORMAT : MATRIX\nEDGE_DATA_SECTION\n": `not supported`,
+	}
+	for input, want := range bad {
+		if _, err := ParseHCP(strings.NewReader(input)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: got %v, want %q", input, err, want)
+		}
+	}
+}

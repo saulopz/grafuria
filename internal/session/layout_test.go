@@ -65,3 +65,32 @@ func TestAGraphWithoutPositionsIsSpread(t *testing.T) {
 		t.Fatal("a graph with positions must open unmodified")
 	}
 }
+
+func TestOpeningAndSavingAnHCPFile(t *testing.T) {
+	dir := t.TempDir()
+	data, err := os.ReadFile(filepath.Join("..", "graph", "testdata", "envelope.hcp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "envelope.hcp"), data, 0o644)
+	s := New(dir, t.TempDir())
+	defer s.Close()
+	if files := s.files()["graphs"].([]string); len(files) != 1 || files[0] != "envelope.hcp" {
+		t.Fatalf("listed: %v", files)
+	}
+	m := must(t, s, Message{"cmd": "load_graph", "name": "envelope.hcp"})
+	if m[len(m)-1]["type"] != "notice" || len(s.graph.Vertices) != 6 {
+		t.Fatalf("got %v", m)
+	}
+	m = must(t, s, Message{"cmd": "save_graph", "name": "envelope.hcp"})
+	if saved := m[len(m)-2]; saved["type"] != "saved" || saved["name"] != "envelope.json" {
+		t.Fatalf("saved as %v", m)
+	}
+	again, err := graph.Load(filepath.Join(dir, "envelope.json"))
+	if err != nil || len(again.Edges) != 9 || again.VertexByID(6) == nil {
+		t.Fatalf("the JSON copy: %v", err)
+	}
+	if original, _ := os.ReadFile(filepath.Join(dir, "envelope.hcp")); string(original) != string(data) {
+		t.Fatal("the .hcp file must be left as it was")
+	}
+}

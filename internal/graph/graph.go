@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"math/rand"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -482,8 +483,20 @@ func (f *File) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Load reads a graph file.
+// Load reads a graph file: Grafuria JSON, or HCP (.hcp, see ParseHCP).
 func Load(path string) (*Graph, error) {
+	if strings.EqualFold(filepath.Ext(path), ".hcp") {
+		f, err := os.Open(path)
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+		g, err := ParseHCP(f)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", filepath.Base(path), err)
+		}
+		return g, nil
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err

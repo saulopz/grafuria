@@ -148,3 +148,10 @@ func TestLogSymbols(t *testing.T) {
 		t.Fatalf("log=# must show # lines only:\n%s", errOut)
 	}
 }
+
+func TestHeadlessReadsHCP(t *testing.T) {
+	out, errOut, code := runMain(t, "graph=internal/graph/testdata/envelope.hcp", "algorithm=algorithms/hamilton-brute", "runs=2", "seed=1")
+	if code != 0 || !strings.Contains(out, "# graph=envelope ") || !strings.Contains(out, "\tTrue\t") {
+		t.Fatalf("code %d\n%s\n%s", code, out, errOut)
+	}
+}
