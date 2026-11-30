@@ -191,6 +191,8 @@ end
 
 Note: `get_vertex` uses the vertex **position** in the list (in Lua, from 1 to n), and `get_vertex_by_id` uses the vertex **number** (id) in the file.
 
+The id works like a fixed name: it never changes, not even when the graph is saved. When you delete a vertex, a gap is left in the numbering (0, 1, 2, 5...), and that is normal. So, to go through every vertex, use the position (`get_vertex(i)` from 1 to `get_vertex_size()`), and use the id to point at one specific vertex, as in the `start` parameter.
+
 **Mark the start:**
 
 ```lua

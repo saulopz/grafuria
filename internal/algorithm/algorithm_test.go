@@ -51,7 +51,11 @@ type result struct {
 // interface does) and runs the algorithm with its parameters.
 func run(t *testing.T, graphName, dir string, seed int64, overrides map[string]any) result {
 	t.Helper()
-	g, err := graph.Load(filepath.Join("graphs", graphName+".json"))
+	path := filepath.Join("graphs", graphName+".json")
+	if strings.HasSuffix(graphName, ".json") { // a file of the test itself
+		path = graphName
+	}
+	g, err := graph.Load(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,6 +195,66 @@ func TestWalkFromAFixedVertex(t *testing.T) {
 	r := run(t, "cube", "algorithms/walk", 1, map[string]any{"start": 3.0})
 	if r.host.logs[0] != "#Starting at vertex 3" {
 		t.Fatalf("first log %q", r.host.logs[0])
+	}
+}
+
+// sparseCopy writes the graph with ids 7, 17, 27... (gaps, as after
+// deleting vertices) and returns the file.
+func sparseCopy(t *testing.T, graphName string) string {
+	t.Helper()
+	g, err := graph.Load(filepath.Join("graphs", graphName+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := g.ToFile()
+	newID := map[int]int{}
+	for i := range f.Vertex {
+		newID[f.Vertex[i].ID] = 10*i + 7
+		f.Vertex[i].ID = 10*i + 7
+	}
+	for i := range f.Edge {
+		f.Edge[i].A, f.Edge[i].B = newID[f.Edge[i].A], newID[f.Edge[i].B]
+	}
+	sparse, err := graph.FromFile(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), graphName+".json")
+	if err := sparse.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// Gaps in the ids change nothing: algorithms go by position, so the same
+// seed gives the same run.
+func TestAlgorithmsDoNotDependOnContiguousIds(t *testing.T) {
+	sparse := sparseCopy(t, "dodecahedron")
+	for _, dir := range []string{"algorithms/bfs", "algorithms/dfs", "algorithms/path", "algorithms/walk", nemertea(t)} {
+		for seed := int64(1); seed <= 3; seed++ {
+			dense, gaps := run(t, "dodecahedron", dir, seed, nil), run(t, sparse, dir, seed, nil)
+			if dense.err != nil || gaps.err != nil {
+				t.Fatalf("%s seed %d: %v / %v", dir, seed, dense.err, gaps.err)
+			}
+			if dense.host.solved != gaps.host.solved || len(activeEdges(dense.g)) != len(activeEdges(gaps.g)) {
+				t.Errorf("%s seed %d: dense solved=%v active=%d, with gaps solved=%v active=%d", dir, seed,
+					dense.host.solved, len(activeEdges(dense.g)), gaps.host.solved, len(activeEdges(gaps.g)))
+			}
+		}
+	}
+}
+
+func TestPathParametersAreIds(t *testing.T) {
+	sparse := sparseCopy(t, "cube") // ids 7, 17, ..., 77
+	r := run(t, sparse, "algorithms/path", 1, map[string]any{"begin": 27.0, "end": 77.0})
+	if r.err != nil || !strings.HasPrefix(r.host.logs[0], "#Path: 27,") {
+		t.Fatalf("err=%v logs=%q", r.err, r.host.logs)
+	}
+	for _, bad := range []map[string]any{{"begin": 3.0}, {"end": 3.0}} {
+		r := run(t, sparse, "algorithms/path", 1, bad)
+		if r.err != nil || len(r.host.logs) != 1 || !strings.Contains(r.host.logs[0], "no vertex with id 3") {
+			t.Errorf("%v: err=%v logs=%q", bad, r.err, r.host.logs)
+		}
 	}
 }
 

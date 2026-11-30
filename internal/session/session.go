@@ -361,7 +361,7 @@ func (s *Session) Handle(cmd Message) []Message {
 			return errorMessage("No graph: choose one or create a new graph.")
 		}
 		messages := edit(s, cmd)
-		s.snapshot = s.graph.ToFile(false)
+		s.snapshot = s.graph.ToFile()
 		return messages
 	}
 	return errorMessage("Unknown command: %v", cmd["cmd"])
@@ -370,7 +370,7 @@ func (s *Session) Handle(cmd Message) []Message {
 func (s *Session) setGraph(g *graph.Graph, name string) {
 	g.Listener = s.onChange
 	s.graph, s.graphName = g, name
-	s.snapshot = g.ToFile(false)
+	s.snapshot = g.ToFile()
 	s.TakeUpdates() // discard changes of the previous graph
 }
 
@@ -650,7 +650,7 @@ func (s *Session) deleteEdge(cmd Message) []Message {
 
 func (s *Session) setDirected(cmd Message) []Message {
 	s.graph.Bidirectional = !truthy(cmd["directed"])
-	s.snapshot = s.graph.ToFile(false)
+	s.snapshot = s.graph.ToFile()
 	return []Message{s.graphMessage()}
 }
 

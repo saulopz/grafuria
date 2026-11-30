@@ -302,24 +302,17 @@ type EdgeFile struct {
 	Weight float64 `json:"weight"`
 }
 
-// ToFile returns the graph in the file format. With reindex, ids are
-// renumbered 0..n-1 in list order, as Grafuria always saved.
-func (g *Graph) ToFile(reindex bool) File {
+// ToFile returns the graph in the file format. Ids are kept as they are:
+// an id is the vertex's (or edge's) name, and parameters such as walk's
+// "start" refer to it. Deleting leaves gaps (0, 1, 2, 5...), and that is
+// fine: algorithms go through the vertices by position (get_vertex(i)).
+func (g *Graph) ToFile() File {
 	f := File{Bidirectional: g.Bidirectional, Vertex: []VertexFile{}, Edge: []EdgeFile{}}
-	ids := map[int]int{}
-	for i, v := range g.Vertices {
-		ids[v.ID] = v.ID
-		if reindex {
-			ids[v.ID] = i
-		}
-		f.Vertex = append(f.Vertex, VertexFile{Name: v.Name, ID: ids[v.ID], X: v.X, Y: v.Y})
+	for _, v := range g.Vertices {
+		f.Vertex = append(f.Vertex, VertexFile{Name: v.Name, ID: v.ID, X: v.X, Y: v.Y})
 	}
-	for i, e := range g.Edges {
-		id := e.ID
-		if reindex {
-			id = i
-		}
-		f.Edge = append(f.Edge, EdgeFile{ID: id, A: ids[e.A.ID], B: ids[e.B.ID], Weight: e.Weight})
+	for _, e := range g.Edges {
+		f.Edge = append(f.Edge, EdgeFile{ID: e.ID, A: e.A.ID, B: e.B.ID, Weight: e.Weight})
 	}
 	return f
 }
@@ -379,10 +372,10 @@ func Load(path string) (*Graph, error) {
 	return FromFile(f)
 }
 
-// Save writes the graph (ids renumbered), indented so that changes are
+// Save writes the graph (ids kept), indented so that changes are
 // readable in version control.
 func (g *Graph) Save(path string) error {
-	data, err := json.MarshalIndent(g.ToFile(true), "", "    ")
+	data, err := json.MarshalIndent(g.ToFile(), "", "    ")
 	if err != nil {
 		return err
 	}

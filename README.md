@@ -207,6 +207,7 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 | `k4`, `k5`, `k6` | 4–6 | yes | yes | complete graphs: the easiest case |
 | `cities` | 5 | yes | yes | K5 with named vertices and weights |
 | `butterfly` | 5 | no | yes | two triangles sharing a vertex (a cut vertex) |
+| `gem` | 6 | yes | yes | a 5-cycle plus a centre joined to four of its vertices (a wheel missing one spoke): the small graph that showed Nemertea is a heuristic (it does not always find the cycle) |
 | `wheel-7` | 7 | yes | yes | wheel: a hub and a 6-cycle |
 | `cube` | 8 | yes | yes | the cube (hypercube Q3) |
 | `petersen` | 10 | no | yes | the classic counterexample; hypohamiltonian |

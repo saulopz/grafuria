@@ -24,6 +24,8 @@ function first_path(root)
     return 0
 end
 
+-- Parameters (params.json): "begin" and "end" are vertex ids; -1 means a
+-- random begin, or no end (go as far as possible).
 function main()
     local vertex_size = app:get_vertex_size()
     local begin = nil
@@ -32,10 +34,18 @@ function main()
         -- fixed by seed= in headless mode). Do not reseed here.
         begin = app:get_vertex(math.random(1, vertex_size))
     else
-        begin = app:get_vertex(app:get_var("begin"))
+        begin = app:get_vertex_by_id(app:get_var("begin"))
+        if not begin then
+            app:log("#Begin vertex not found: no vertex with id " .. app:get_var("begin") .. ".")
+            return
+        end
     end
     if app:get_var("end") > -1 then
         end_vertex = app:get_var("end")
+        if not app:get_vertex_by_id(end_vertex) then
+            app:log("#End vertex not found: no vertex with id " .. end_vertex .. ".")
+            return
+        end
     end
     local path_size = first_path(begin) + 1
     local path_str = table.concat(path, ", ")

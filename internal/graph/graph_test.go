@@ -151,22 +151,37 @@ func TestShuffleIsReproducible(t *testing.T) {
 	}
 }
 
-func TestToFileReindexes(t *testing.T) {
+func TestSavingKeepsIds(t *testing.T) {
 	g := New(true)
 	a, _ := g.AddVertexWithID(5, "a", 0, 0)
 	b, _ := g.AddVertexWithID(9, "b", 0, 0)
 	if _, err := g.AddEdgeWithID(7, a, b, 2.5); err != nil {
 		t.Fatal(err)
 	}
-	f := g.ToFile(true)
-	if f.Vertex[0].ID != 0 || f.Vertex[1].ID != 1 {
-		t.Fatalf("vertex ids %+v", f.Vertex)
+	// Deleting leaves a gap, and new vertices never reuse an old id.
+	c := g.AddVertex("c", 0, 0)
+	g.RemoveVertex(b)
+	d := g.AddVertex("d", 0, 0)
+	if c.ID != 10 || d.ID != 11 {
+		t.Fatalf("new ids %d, %d", c.ID, d.ID)
 	}
-	if want := (EdgeFile{ID: 0, A: 0, B: 1, Weight: 2.5}); f.Edge[0] != want {
-		t.Fatalf("edge %+v, want %+v", f.Edge[0], want)
+	path := filepath.Join(t.TempDir(), "g.json")
+	if err := g.Save(path); err != nil {
+		t.Fatal(err)
 	}
-	if kept := g.ToFile(false); kept.Vertex[1].ID != 9 || kept.Edge[0].A != 5 {
-		t.Fatal("without reindex the ids must be kept")
+	again, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []int
+	for _, v := range again.Vertices {
+		ids = append(ids, v.ID)
+	}
+	if !reflect.DeepEqual(ids, []int{5, 10, 11}) {
+		t.Fatalf("ids after save and load: %v", ids)
+	}
+	if len(again.Edges) != 0 {
+		t.Fatalf("the edge to the deleted vertex is back: %+v", again.Edges[0])
 	}
 }
 
@@ -208,8 +223,14 @@ func TestAllBundledGraphsLoadAndRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !reflect.DeepEqual(g.ToFile(true), g2.ToFile(true)) {
+			if !reflect.DeepEqual(g.ToFile(), g2.ToFile()) {
 				t.Fatal("save and load changed the graph")
+			}
+			// Same ids as in the file: saving renames nothing.
+			for i, v := range g2.ToFile().Vertex {
+				if v.ID != original.Vertex[i].ID {
+					t.Fatalf("vertex %d: id %d became %d", i, original.Vertex[i].ID, v.ID)
+				}
 			}
 		})
 	}

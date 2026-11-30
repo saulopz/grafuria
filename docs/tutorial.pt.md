@@ -191,6 +191,8 @@ end
 
 Repare: `get_vertex` usa a **posição** do vértice na lista (em Lua, de 1 a n), e `get_vertex_by_id` usa o **número** (id) do vértice no arquivo.
 
+O id é como um nome fixo: ele nunca muda, nem quando o grafo é salvo. Quando você apaga um vértice, sobra um buraco na numeração (0, 1, 2, 5...), e isso é normal. Por isso, para percorrer todos os vértices, use a posição (`get_vertex(i)` de 1 a `get_vertex_size()`), e use o id para apontar um vértice específico, como no parâmetro `start`.
+
 **Marcar o começo:**
 
 ```lua
