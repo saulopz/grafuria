@@ -157,6 +157,9 @@ Press **New graph** to start from scratch.
 | move | **drag** the vertex |
 | delete | select it and press **Delete** |
 | undo / redo | **Ctrl+Z** / **Ctrl+Y**, or the **Undo** and **Redo** buttons (a run's colours come back too) |
+| tidy the drawing | choose **Springs**, **Circle** or **Grid** and press **Arrange**; Ctrl+Z undoes it |
+
+**Springs** pull connected vertices together and push the others apart, and often reveal the shape of the graph. A file without positions (every vertex at the same point, common in graphs made by other programs) opens already arranged in a circle.
 | name a vertex | select it and type in **Selection → Name** |
 | change an edge weight | click the edge and type in **Selection → Weight** |
 

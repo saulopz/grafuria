@@ -39,6 +39,7 @@ html, body { margin: 0; height: 100%; }
 #summary dd { margin: 0; overflow-wrap: anywhere; }
 #copy-command { width: 100%; }
 #summary-note { margin: 4px 0 0; }
+#layout-select { flex: 1; }
 #sketch[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .sketching #cy { cursor: crosshair; }
 #cy { position: absolute; inset: 0; }

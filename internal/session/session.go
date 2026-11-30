@@ -422,7 +422,16 @@ func (s *Session) loadGraph(name string) []Message {
 		return errorMessage("Could not open %s: %v", name, err)
 	}
 	s.stopAndWait()
+	stacked := spreadIfStacked(g)
 	s.setGraph(g, name)
+	if stacked {
+		// The file had no positions: the circle differs from it, so the graph
+		// counts as modified until saved.
+		s.history.saved = graph.File{}
+		s.updateModified()
+		return []Message{s.graphMessage(), s.status(),
+			{"type": "notice", "message": "This graph had no positions: its vertices were arranged in a circle. Use Arrange for another layout, and Save to keep it."}}
+	}
 	return []Message{s.graphMessage(), s.status()}
 }
 
@@ -595,6 +604,7 @@ var editCommands = map[string]func(*Session, Message) []Message{
 	"add_vertex":    (*Session).addVertex,
 	"add_edge":      (*Session).addEdge,
 	"move_vertex":   (*Session).moveVertex,
+	"set_positions": (*Session).setPositions,
 	"rename_vertex": (*Session).renameVertex,
 	"set_weight":    (*Session).setWeight,
 	"delete_vertex": (*Session).deleteVertex,

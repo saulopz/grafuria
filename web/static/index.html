@@ -42,6 +42,14 @@
         <button id="undo-edit" disabled title="Undo the last change to the graph (Ctrl+Z)">&#8630; Undo</button>
         <button id="redo-edit" disabled title="Redo (Ctrl+Y)">&#8631; Redo</button>
       </div>
+      <div class="row">
+        <select id="layout-select" aria-label="Layout" title="How to arrange the vertices">
+          <option value="cose">Springs</option>
+          <option value="circle">Circle</option>
+          <option value="grid">Grid</option>
+        </select>
+        <button id="arrange" title="Arrange the vertices automatically (Ctrl+Z undoes it)">Arrange</button>
+      </div>
 
       <h2>Run</h2>
       <label class="field">Algorithm

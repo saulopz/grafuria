@@ -418,6 +418,16 @@ const handlers = {
     const node = cy.getElementById(nodeId(m.id));
     if (!node.grabbed()) node.position({ x: m.x, y: m.y });
   },
+  positions(m) {
+    cy.batch(() => {
+      for (const p of m.positions) {
+        const node = cy.getElementById(nodeId(p.id));
+        if (!node.grabbed()) node.position({ x: p.x, y: p.y });
+      }
+    });
+    showArea();
+  },
+  notice(m) { setStatus(m.message); },
   vertex_renamed(m) { cy.getElementById(nodeId(m.id)).data("name", m.name); },
   edge_weight(m) { cy.getElementById(edgeId(m.id)).data("weight", String(m.weight)); },
   vertex_removed(m) {
@@ -448,6 +458,7 @@ const handlers = {
     $("stop").disabled = !m.running;
     setRunning(m.running);
     setSketching(!!m.sketch);
+    $("arrange").disabled = m.running || m.sketch;
     $("undo-edit").disabled = m.running || m.sketch || !m.edit_undo;
     $("redo-edit").disabled = m.running || m.sketch || !m.edit_redo;
     $("sketch").disabled = m.running;
@@ -593,6 +604,24 @@ $("params-reset").onclick = () => send({ cmd: "reset_params" });
 $("params-save").onclick = () => send({ cmd: "save_params" });
 $("pause").onclick = () => send({ cmd: "pause" });
 $("stop").onclick = () => send({ cmd: "stop" });
+// Arrange: cytoscape computes the layout here, and the server receives all
+// the positions as one edit (undoable, shared with every page, saved only
+// with Save). Springs pull neighbours together and push the rest apart,
+// which often shows the structure; it gets slow on very large graphs.
+$("arrange").onclick = () => {
+  if (!cy.nodes().length) return;
+  const name = $("layout-select").value;
+  if (name === "cose" && cy.nodes().length > 2000 &&
+      !window.confirm(`Springs may take a while with ${cy.nodes().length} vertices. Go on?`)) return;
+  const options = { name, animate: false, fit: true, padding: 30 };
+  // Strong repulsion keeps small groups (triangles) from collapsing; a
+  // random start avoids being stuck in the current drawing.
+  if (name === "cose") Object.assign(options, { randomize: true, idealEdgeLength: () => 100,
+    nodeRepulsion: () => 400000, nodeOverlap: 40, gravity: 0.3, numIter: 2500 });
+  cy.layout(options).run();
+  send({ cmd: "set_positions", positions: cy.nodes().map((n) => ({ id: n.data("vid"), x: n.position("x"), y: n.position("y") })) });
+};
+
 $("undo-edit").onclick = () => send({ cmd: "undo_edit" });
 $("redo-edit").onclick = () => send({ cmd: "redo_edit" });
 $("sketch").onclick = () => send({ cmd: "sketch", on: !sketching });

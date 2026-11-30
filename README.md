@@ -88,6 +88,7 @@ A graph and an algorithm can be chosen in the address, which is handy for classe
 | move a vertex | drag it |
 | delete | select and press Delete |
 | undo / redo an edit | Ctrl+Z / Ctrl+Y, or the Undo / Redo buttons |
+| arrange automatically | choose Springs, Circle or Grid and press Arrange (undoable); files without positions open arranged in a circle |
 | name a vertex / weight an edge | select it and edit in the side panel |
 | zoom / pan | mouse wheel / drag the background |
 | sketch by hand (with **Sketch** on) | click marks, Shift+click crosses out, Ctrl+Z / Ctrl+Y undo / redo |

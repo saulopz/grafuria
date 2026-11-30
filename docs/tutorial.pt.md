@@ -157,6 +157,9 @@ Aperte **New graph** para começar do zero.
 | mover | **arraste** o vértice |
 | apagar | selecione e aperte **Delete** |
 | desfazer / refazer | **Ctrl+Z** / **Ctrl+Y**, ou os botões **Undo** e **Redo** (as cores de uma execução voltam junto) |
+| arrumar o desenho | escolha **Springs** (molas), **Circle** (círculo) ou **Grid** (grade) e aperte **Arrange**; Ctrl+Z desfaz |
+
+As **molas** aproximam os vértices ligados e afastam os outros, e costumam revelar a forma do grafo. Um arquivo sem posições (todos os vértices no mesmo ponto, comum em grafos gerados por outros programas) abre já arrumado em círculo.
 | dar nome a um vértice | selecione e escreva em **Selection → Name** |
 | mudar o peso de uma aresta | clique na aresta e escreva em **Selection → Weight** |
 
