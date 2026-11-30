@@ -158,7 +158,6 @@ Read them with `app:get_var("deep")` (the value only). Values are `true`/`false`
 | `get_vertex_size()` | number of vertices |
 | `get_vertex(position)` | vertex by position, 1..n (nil outside) |
 | `get_vertex_by_id(id)` | vertex by its id in the file |
-| `area_add(x, y)`, `area_close()` | build a polygon (not drawn yet; see below) |
 
 ### Vertex
 
@@ -239,7 +238,7 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 
 * Bidirectional edges (A->B and B->A) are not supported in directed graphs.
 * Self-loops (edges from a vertex to itself) are not supported.
-* Not yet in the web interface (they existed in the Tkinter interface of `v2.0-python`): drawing areas (`area_add`/`area_close`), the debug mode (toggling elements after a run), and the execution history file.
+* Not yet in the web interface (they existed in the Tkinter interface of `v2.0-python`): the debug mode (toggling elements after a run), and the execution history file.
 
 ---
 

@@ -32,7 +32,6 @@ type testHost struct {
 	time    float64
 	stopped bool
 	steps   int
-	areas   int
 }
 
 func (h *testHost) Log(text string)            { h.logs = append(h.logs, text) }
@@ -41,8 +40,6 @@ func (h *testHost) IsStopped() bool            { return h.stopped }
 func (h *testHost) SetSolved(s bool)           { h.solved = s }
 func (h *testHost) SetExecutionTime(t float64) { h.time = t }
 func (h *testHost) Var(name string) any        { return h.vars[name] }
-func (h *testHost) AreaAdd(x, y float64)       {}
-func (h *testHost) AreaClose()                 { h.areas++ }
 
 type result struct {
 	g    *graph.Graph

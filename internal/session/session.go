@@ -64,7 +64,6 @@ type Session struct {
 	// filled by the algorithm goroutine, read after it ends
 	solved        atomic.Bool
 	executionTime atomic.Pointer[float64]
-	area          [][2]float64
 	vars          map[string]any
 }
 
@@ -443,7 +442,6 @@ func (s *Session) play() []Message {
 	s.executionTime.Store(nil)
 	s.paused.Store(false)
 	s.stopped.Store(false)
-	s.area = nil
 	s.vars = params
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -536,13 +534,6 @@ func (s *Session) IsStopped() bool            { return s.stopped.Load() }
 func (s *Session) SetSolved(solved bool)      { s.solved.Store(solved) }
 func (s *Session) SetExecutionTime(t float64) { s.executionTime.Store(&t) }
 func (s *Session) Var(name string) any        { return s.vars[name] }
-func (s *Session) AreaAdd(x, y float64)       { s.area = append(s.area, [2]float64{x, y}) }
-
-func (s *Session) AreaClose() {
-	points := s.area
-	s.area = nil
-	s.post(Message{"type": "area", "points": points})
-}
 
 // ---------------------------------------------------------------- editing
 

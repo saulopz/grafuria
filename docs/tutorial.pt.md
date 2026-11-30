@@ -84,6 +84,14 @@ Foi rápido demais? Arraste **Speed** para 3 e aperte **Play** de novo. Agora d�
 
 Quem escolhe essas cores é o algoritmo: ele muda o **estado** de cada vértice e aresta.
 
+### A área conquistada
+
+Marque **View → Fill closed cycle**. Sempre que as arestas pretas (`ACTIVE`) formarem **um ciclo fechado**, a região dentro dele fica hachurada. No Nemertea, é a área já conquistada: dá para ver o ciclo crescer. Enquanto o ciclo está aberto (no meio de um desvio), nada é pintado.
+
+![A área conquistada pelo Nemertea, hachurada](img/area.png)
+
+Funciona com qualquer algoritmo que marque o seu ciclo como `ACTIVE`. Só faz sentido quando o desenho do grafo não tem arestas se cruzando, como o dodecaedro. Num desenho em que o ciclo se cruza, o preenchimento vira um mosaico. A opção fica lembrada no navegador.
+
 ### O resultado
 
 Quando o algoritmo termina, o quadro de status mostra **✓ Solved** (resolvido) ou **✗ Not solved** (não resolvido).

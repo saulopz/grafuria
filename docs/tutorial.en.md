@@ -84,6 +84,14 @@ Too fast? Drag **Speed** to 3 and press **Play** again. Now you can follow it:
 
 The algorithm chooses these colours: it changes the **state** of each vertex and edge.
 
+### The conquered area
+
+Tick **View → Fill closed cycle**. Whenever the black edges (`ACTIVE`) form **one closed cycle**, the region inside it is hatched. For Nemertea, it is the area conquered so far: you can watch the cycle grow. While the cycle is open (in the middle of a detour), nothing is filled.
+
+![The area conquered by Nemertea, hatched](img/area.png)
+
+It works with any algorithm that marks its cycle as `ACTIVE`. It only makes sense when the drawing of the graph has no crossing edges, like the dodecahedron. In a drawing where the cycle crosses itself, the fill becomes a mosaic. The browser remembers the option.
+
 ### The result
 
 When the algorithm ends, the status box shows **✓ Solved** or **✗ Not solved**.

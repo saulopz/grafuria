@@ -21,11 +21,18 @@ html, body { margin: 0; height: 100%; }
   height: 100vh;
 }
 
-#stage { position: relative; grid-column: 1; grid-row: 1; border-right: 1px solid var(--line); }
-#cy { position: absolute; inset: 0; background: var(--bg); transition: background .3s; }
-#cy.running { background: var(--bg-running); }
-#cy.solved { background: var(--bg-solved); }
-#cy.failed { background: var(--bg-failed); }
+#stage { position: relative; grid-column: 1; grid-row: 1; border-right: 1px solid var(--line);
+  background: var(--bg); transition: background .3s; }
+#stage.running { background: var(--bg-running); }
+#stage.solved { background: var(--bg-solved); }
+#stage.failed { background: var(--bg-failed); }
+#cy { position: absolute; inset: 0; }
+/* The filled cycle: hatching plus a light tint, readable on every
+   background and without depending on colour. */
+#area { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#area-hatch line { stroke: var(--ink); stroke-width: 2; stroke-opacity: .22; }
+#area-tint { fill: rgba(255, 215, 0, .25); }
+#area-hatched { fill: url(#area-hatch); }
 
 #banner {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%);

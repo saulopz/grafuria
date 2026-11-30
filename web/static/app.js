@@ -66,6 +66,7 @@ function edgeElement(e) {
 function showGraph(graph) {
   select(null);
   cy.elements().remove();
+  showArea();
   if (!graph) return;
   $("directed").checked = !graph.bidirectional;
   cy.add(graph.vertex.map(nodeElement).concat(graph.edge.map(edgeElement)));
@@ -80,11 +81,76 @@ function applyStates(kind, states) {
       ele.removeClass(STATE_CLASSES).addClass(STATE_CLASS[state] || "none");
     }
   });
+  if (kind === "e") showArea();
 }
 
 function resetStates() {
   cy.batch(() => cy.elements().removeClass(STATE_CLASSES).addClass("none"));
+  showArea();
 }
+
+// ---------------------------------------------------------------- filled cycle
+// With "Fill closed cycle" on, when the active edges form exactly one
+// closed cycle (each of its vertices touches exactly two active edges, and
+// they are all connected), the region inside it is filled: for Nemertea,
+// the area conquered so far. While the cycle is open nothing is filled.
+// It is drawn in an SVG under the graph, following pan and zoom.
+
+// cycleOrder returns the vertices of the closed cycle formed by the active
+// edges, in order, or null if they do not form one.
+function cycleOrder() {
+  const edges = cy.edges(".active");
+  if (edges.length < 3) return null;
+  const next = new Map();
+  for (const e of edges) {
+    const a = e.source(), b = e.target();
+    if (a.same(b)) return null;
+    for (const [x, y] of [[a, b], [b, a]]) {
+      if (!next.has(x.id())) next.set(x.id(), []);
+      next.get(x.id()).push(y);
+    }
+  }
+  if (next.size !== edges.length) return null; // a cycle has as many vertices as edges
+  for (const around of next.values()) if (around.length !== 2) return null;
+  const first = edges[0].source();
+  const order = [first];
+  let previous = null, current = first;
+  while (true) {
+    const [p, q] = next.get(current.id());
+    const step = previous && p.same(previous) ? q : p;
+    if (step.same(first)) break;
+    order.push(step);
+    previous = current;
+    current = step;
+    if (order.length > edges.length) return null;
+  }
+  return order.length === edges.length ? order : null; // not two separate cycles
+}
+
+let areaQueued = false;
+
+// showArea redraws the filled cycle at the next frame (many updates may
+// arrive in one frame while an algorithm runs).
+function showArea() {
+  if (areaQueued) return;
+  areaQueued = true;
+  requestAnimationFrame(() => {
+    areaQueued = false;
+    const order = $("fill-cycle").checked ? cycleOrder() : null;
+    let points = "";
+    if (order) {
+      const zoom = cy.zoom(), pan = cy.pan();
+      points = order.map((n) => {
+        const p = n.position();
+        return `${p.x * zoom + pan.x},${p.y * zoom + pan.y}`;
+      }).join(" ");
+    }
+    for (const polygon of document.querySelectorAll("#area .area")) polygon.setAttribute("points", points);
+  });
+}
+
+cy.on("viewport", showArea);
+cy.on("position", "node", showArea);
 
 // ---------------------------------------------------------------- selection
 function select(target) {
@@ -185,8 +251,8 @@ function setStatus(text, cls) {
 }
 
 function setCanvasMode(mode) {
-  $("cy").classList.remove("running", "solved", "failed");
-  if (mode) $("cy").classList.add(mode);
+  $("stage").classList.remove("running", "solved", "failed");
+  if (mode) $("stage").classList.add(mode);
 }
 
 function fillSelect(select, items) {
@@ -240,10 +306,12 @@ const handlers = {
     if (selected && ((selected.kind === "v" && selected.id === m.id) ||
                      (selected.kind === "e" && m.edges.includes(selected.id)))) select(null);
     cy.getElementById(nodeId(m.id)).remove();
+    showArea();
   },
   edge_removed(m) {
     if (selected && selected.kind === "e" && selected.id === m.id) select(null);
     cy.getElementById(edgeId(m.id)).remove();
+    showArea();
   },
   saved(m) {
     $("graph-select").value = m.name;
@@ -255,7 +323,6 @@ const handlers = {
     applyStates("e", m.e);
   },
   log(m) { appendLog(m.lines); },
-  area(m) { /* drawn by a later version */ },
   status(m) {
     $("speed").value = m.speed;
     $("speed-value").textContent = m.speed;
@@ -407,6 +474,11 @@ $("speed").oninput = (e) => {
   send({ cmd: "speed", value: Number(e.target.value) });
 };
 $("show-weight").onchange = (e) => cy.edges().toggleClass("weights", e.target.checked);
+try { $("fill-cycle").checked = localStorage.getItem("grafuria.fillCycle") === "1"; } catch (e) { /* ignore */ }
+$("fill-cycle").onchange = (e) => {
+  try { localStorage.setItem("grafuria.fillCycle", e.target.checked ? "1" : "0"); } catch (err) { /* ignore */ }
+  showArea();
+};
 $("log-symbols").value = readSymbols() ?? "#$";
 $("log-symbols").oninput = (e) => saveSymbols(e.target.value);
 

@@ -9,6 +9,16 @@
 <body>
   <main id="layout">
     <section id="stage">
+      <!-- The filled cycle is drawn under the graph (see showArea in app.js). -->
+      <svg id="area" aria-hidden="true">
+        <defs>
+          <pattern id="area-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="8" />
+          </pattern>
+        </defs>
+        <polygon id="area-tint" class="area" />
+        <polygon id="area-hatched" class="area" />
+      </svg>
       <div id="cy" aria-label="Graph"></div>
       <div id="banner" hidden></div>
     </section>
@@ -56,6 +66,7 @@
 
       <h2>View</h2>
       <label class="check"><input id="show-weight" type="checkbox"> Show weight</label>
+      <label class="check" title="Fills the region inside the active edges when they form one closed cycle"><input id="fill-cycle" type="checkbox"> Fill closed cycle</label>
       <label class="field">Log symbols
         <input id="log-symbols" type="text" value="#$" spellcheck="false">
       </label>

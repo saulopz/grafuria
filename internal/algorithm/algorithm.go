@@ -41,8 +41,6 @@ type Host interface {
 	SetExecutionTime(seconds float64)
 	// Var returns a script parameter: bool, float64, string or nil.
 	Var(name string) any
-	AreaAdd(x, y float64)
-	AreaClose()
 }
 
 // ErrStopped is returned when the context was cancelled during the run.
@@ -179,8 +177,6 @@ func (r *runner) install() {
 		"get_vertex_size":    r.appVertexSize,
 		"get_vertex":         r.appGetVertex,
 		"get_vertex_by_id":   r.appGetVertexByID,
-		"area_add":           r.appAreaAdd,
-		"area_close":         r.appAreaClose,
 	})
 	r.newType(vertexType, map[string]lua.LGFunction{
 		"get_type":             func(L *lua.LState) int { r.vertex(L); L.Push(lua.LString("Vertex")); return 1 },
@@ -384,14 +380,6 @@ func (r *runner) appGetVertexByID(L *lua.LState) int {
 	L.Push(r.wrapVertex(r.g.VertexByID(L.CheckInt(2))))
 	return 1
 }
-
-func (r *runner) appAreaAdd(L *lua.LState) int {
-	r.app(L)
-	r.host.AreaAdd(float64(L.CheckNumber(2)), float64(L.CheckNumber(3)))
-	return 0
-}
-
-func (r *runner) appAreaClose(L *lua.LState) int { r.app(L); r.host.AreaClose(); return 0 }
 
 // ---------------------------------------------------------------- vertex
 

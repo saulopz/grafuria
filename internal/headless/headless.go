@@ -291,5 +291,3 @@ func (h *host) IsStopped() bool            { return false }
 func (h *host) SetSolved(solved bool)      { h.solved = solved }
 func (h *host) SetExecutionTime(t float64) { h.time = &t }
 func (h *host) Var(name string) any        { return h.params[name] }
-func (h *host) AreaAdd(x, y float64)       {}
-func (h *host) AreaClose()                 {}
