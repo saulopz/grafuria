@@ -54,13 +54,16 @@ This creates one executable (`grafuria.exe` on Windows) with the web page inside
 $ ./grafuria
 ```
 
-The browser opens with Grafuria. If it does not, open the address printed in the terminal (`http://127.0.0.1:8765/`, or the next free port). Press **Ctrl+C** in the terminal to quit.
+The browser opens with Grafuria. If it does not, open the address printed in the terminal (`http://127.0.0.1:8765/`, or the next free port).
+
+Grafuria quits by itself about 10 seconds after its last page (main page or tutorial) is closed; reloading a page does not count. Starting it again while it runs just opens the browser on the running one. **Ctrl+C** in the terminal quits at once. With `--no-browser`, it keeps running until Ctrl+C.
 
 Options:
 
 | Option | Meaning |
 | --- | --- |
-| `--no-browser` | do not open the browser |
+| `--no-browser` | do not open the browser (and keep running when pages close) |
+| `--quit-when-closed[=false]` | quit, or not, when the last page closes (default: yes, unless `--no-browser`) |
 | `--port=N` | use this port |
 | `--graphs=DIR` | folder of graph files (default `graphs`) |
 | `--algorithms=DIR` | folder of algorithms (default `algorithms`) |

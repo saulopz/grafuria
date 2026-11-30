@@ -348,16 +348,24 @@ function send(message) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
 }
 
+// After a few failed attempts the server is most likely closed (Grafuria
+// quits when its last page is closed): say so, but keep trying, so the
+// page comes back by itself if Grafuria is started again.
+let failures = 0;
+
 function connect() {
   ws = new WebSocket(`ws://${location.host}/ws`);
-  ws.onopen = () => { $("banner").hidden = true; };
+  ws.onopen = () => { failures = 0; $("banner").hidden = true; };
   ws.onmessage = (event) => {
     const message = JSON.parse(event.data);
     const handler = handlers[message.type];
     if (handler) handler(message);
   };
   ws.onclose = () => {
-    $("banner").textContent = "Connection to Grafuria lost. Retrying…";
+    failures++;
+    $("banner").textContent = failures < 4
+      ? "Connection to Grafuria lost. Retrying…"
+      : "Grafuria is not running. Start it again: this page reconnects by itself.";
     $("banner").hidden = false;
     setTimeout(connect, 1500);
   };

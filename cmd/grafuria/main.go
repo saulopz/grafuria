@@ -1,7 +1,7 @@
 // Command grafuria starts the Grafuria web interface, or runs algorithms
 // without interface for experiments.
 //
-//	grafuria [--web] [--no-browser] [--port=N] [--graphs=DIR] [--algorithms=DIR]
+//	grafuria [--web] [--no-browser] [--quit-when-closed[=false]] [--port=N] [--graphs=DIR] [--algorithms=DIR]
 //	grafuria --headless graph=PATH algorithm=DIR [runs=N] [seed=S] [workers=N] ...
 //	grafuria --version
 //
@@ -9,13 +9,21 @@
 // the current folder has no
 // graphs/, it uses the folder of the executable, so a double click also
 // works. The first line printed has the address: "http://127.0.0.1:PORT/".
+//
+// When it opens the browser itself (a double click), Grafuria quits a few
+// seconds after its last page is closed, and a second start opens the
+// browser on the Grafuria already running instead of starting another.
 package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -35,6 +43,17 @@ import (
 
 // version is set when building a release: -ldflags "-X main.version=v3.0.0".
 var version = "dev"
+
+// Ports tried, in order, when --port is not given.
+const firstPort, lastPort = 8765, 8814
+
+// When Grafuria opened the browser, it quits once every page has been
+// closed for quitGrace (a reload reconnects well within it), or if no page
+// connects within firstPageWait.
+var (
+	quitGrace     = 10 * time.Second
+	firstPageWait = 2 * time.Minute
+)
 
 func main() {
 	args := os.Args[1:]
@@ -61,6 +80,8 @@ func run(args []string) error {
 	flags := flag.NewFlagSet("grafuria", flag.ContinueOnError)
 	web := flags.Bool("web", false, "start the web interface (the default)")
 	noBrowser := flags.Bool("no-browser", false, "do not open the browser")
+	quitFlag := flags.Bool("quit-when-closed", false,
+		"quit a few seconds after the last page is closed (default: yes when Grafuria opens the browser)")
 	port := flags.Int("port", 0, "port (default: first free from 8765)")
 	graphs := flags.String("graphs", "graphs", "folder of graph files")
 	algorithms := flags.String("algorithms", "algorithms", "folder of algorithms")
@@ -68,6 +89,24 @@ func run(args []string) error {
 		return err
 	}
 	_ = *web // the web interface is the only one for now
+	identity := Identity(*graphs, *algorithms)
+	// By default Grafuria quits with its last page only when it opened the
+	// browser itself (a double click): with --no-browser someone is using
+	// it from a terminal. --quit-when-closed[=false] decides explicitly.
+	quitWhenClosed := !*noBrowser
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "quit-when-closed" {
+			quitWhenClosed = *quitFlag
+		}
+	})
+
+	if *port == 0 && !*noBrowser {
+		if url := findRunning(identity, firstPort, lastPort); url != "" {
+			fmt.Printf("Grafuria %s is already running: %s\n", version, url)
+			openBrowser(url)
+			return nil
+		}
+	}
 
 	listener, err := listen(*port)
 	if err != nil {
@@ -83,6 +122,7 @@ func run(args []string) error {
 	sess := session.New(*graphs, *algorithms)
 	defer sess.Close()
 	srv := server.New(sess, grafuria.Static(), grafuria.Docs(), origins)
+	srv.SetIdentity(identity)
 	httpServer := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -95,7 +135,17 @@ func run(args []string) error {
 		_ = httpServer.Shutdown(shutdown)
 	}()
 
-	fmt.Printf("Grafuria %s: %s  (Ctrl+C to quit)\n", version, url)
+	if quitWhenClosed {
+		go func() {
+			if srv.WaitUntilAbandoned(ctx, quitGrace, firstPageWait) {
+				fmt.Println("No Grafuria page is open: quitting.")
+				stop()
+			}
+		}()
+		fmt.Printf("Grafuria %s: %s  (quits when its last page is closed, or with Ctrl+C)\n", version, url)
+	} else {
+		fmt.Printf("Grafuria %s: %s  (Ctrl+C to quit)\n", version, url)
+	}
 	if !*noBrowser {
 		go func() {
 			time.Sleep(500 * time.Millisecond)
@@ -108,17 +158,47 @@ func run(args []string) error {
 	return nil
 }
 
-// listen opens 127.0.0.1:port, or the first free port from 8765.
+// listen opens 127.0.0.1:port, or the first free port from firstPort.
 func listen(port int) (net.Listener, error) {
 	if port != 0 {
 		return net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	}
-	for p := 8765; p < 8815; p++ {
+	for p := firstPort; p <= lastPort; p++ {
 		if l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p)); err == nil {
 			return l, nil
 		}
 	}
-	return nil, errors.New("no free port between 8765 and 8814")
+	return nil, fmt.Errorf("no free port between %d and %d", firstPort, lastPort)
+}
+
+// Identity is a fingerprint of this version working on these folders. Two
+// starts with the same identity are the same Grafuria: the second one
+// reuses the first. A different version or other folders start their own.
+func Identity(graphs, algorithms string) string {
+	g, _ := filepath.Abs(graphs)
+	a, _ := filepath.Abs(algorithms)
+	sum := sha256.Sum256([]byte(version + "\n" + g + "\n" + a))
+	return hex.EncodeToString(sum[:8])
+}
+
+// findRunning returns the address of a Grafuria with this identity on one
+// of the ports, or "" if there is none.
+func findRunning(identity string, from, to int) string {
+	client := &http.Client{Timeout: 300 * time.Millisecond}
+	for p := from; p <= to; p++ {
+		url := fmt.Sprintf("http://127.0.0.1:%d/", p)
+		resp, err := client.Get(url + "instance")
+		if err != nil {
+			continue
+		}
+		var answer struct{ App, Identity string }
+		err = json.NewDecoder(io.LimitReader(resp.Body, 1024)).Decode(&answer)
+		resp.Body.Close()
+		if err == nil && answer.App == "grafuria" && answer.Identity == identity {
+			return url
+		}
+	}
+	return ""
 }
 
 func openBrowser(url string) {

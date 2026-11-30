@@ -40,7 +40,9 @@ No Windows: `grafuria.exe`. Também dá para abrir com **duplo clique**: o Grafu
 
 O navegador abre sozinho. Se não abrir, copie o endereço que aparece no terminal (algo como `http://127.0.0.1:8765/`).
 
-Para fechar, volte ao terminal e aperte **Ctrl+C**.
+Para fechar, basta fechar a aba: uns 10 segundos depois que a última página do Grafuria (incluindo o tutorial) é fechada, ele se encerra sozinho. Recarregar a página não conta. Pelo terminal, **Ctrl+C** encerra na hora.
+
+Abrir o Grafuria de novo enquanto ele já está rodando só abre o navegador nele, sem criar outro.
 
 > **Só na sua máquina.** Os algoritmos rodam código de verdade no seu computador. Por isso o Grafuria só aceita conexões do próprio computador. Não tente colocá-lo na internet.
 

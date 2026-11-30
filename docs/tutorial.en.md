@@ -40,7 +40,9 @@ On Windows: `grafuria.exe`. A **double click** also works: Grafuria finds the fo
 
 The browser opens by itself. If it does not, copy the address shown in the terminal (something like `http://127.0.0.1:8765/`).
 
-To close it, go back to the terminal and press **Ctrl+C**.
+To close it, just close the tab: about 10 seconds after the last Grafuria page (tutorial included) is closed, it quits by itself. Reloading the page does not count. From the terminal, **Ctrl+C** quits at once.
+
+Starting Grafuria again while it runs just opens the browser on it, without starting another.
 
 > **Your machine only.** Algorithms run real code on your computer. That is why Grafuria only accepts connections from the computer itself. Do not try to put it on the internet.
 

@@ -21,6 +21,12 @@
   <script src="/static/vendor/marked.umd.js"></script>
   <script>
     "use strict";
+    // Tells Grafuria this page is open, so it does not quit while the
+    // tutorial is being read with the main page closed.
+    (function presence() {
+      const ws = new WebSocket(`ws://${location.host}/presence`);
+      ws.onclose = () => setTimeout(presence, 3000);
+    })();
     const asked = new URLSearchParams(location.search).get("lang");
     const lang = asked === "pt" || asked === "en"
       ? asked
