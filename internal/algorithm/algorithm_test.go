@@ -626,3 +626,22 @@ func TestAlgorithmsRunOnDirectedGraphs(t *testing.T) {
 		t.Errorf("Nemertea must say it ignores the arrows: %q", r.host.logs)
 	}
 }
+
+// BFS and DFS draw a destination different from the origin (on a graph
+// of two vertices, with many seeds, it would otherwise happen often).
+func TestSearchesNeverGoFromAVertexToItself(t *testing.T) {
+	file := directedFile(t, 2, [2]int{1, 2}, [2]int{2, 1})
+	for _, dir := range []string{"algorithms/bfs", "algorithms/dfs"} {
+		for seed := int64(1); seed <= 20; seed++ {
+			r := run(t, file, dir, seed, nil)
+			for _, line := range r.host.logs {
+				if strings.Contains(line, "from 1 to 1") || strings.Contains(line, "from 2 to 2") {
+					t.Fatalf("%s seed %d: %q", dir, seed, line)
+				}
+			}
+			if r.err != nil || !r.host.solved {
+				t.Fatalf("%s seed %d: err=%v logs=%q", dir, seed, r.err, r.host.logs)
+			}
+		}
+	}
+}

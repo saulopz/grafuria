@@ -132,7 +132,15 @@ local function main()
     local vertex_size = app:get_vertex_size()
     -- Get random origin and destination vertex from graph
     local orig = math.random(1, vertex_size)
-    local dest = math.random(1, vertex_size)
+    -- The destination is one of the other vertices: from a vertex to itself
+    -- there is nothing to search (and the search would report a failure).
+    local dest = orig
+    if vertex_size > 1 then
+        dest = math.random(1, vertex_size - 1)
+        if dest >= orig then
+            dest = dest + 1
+        end
+    end
     BFS.new(orig, dest):run()
 end
 
