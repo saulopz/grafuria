@@ -4,6 +4,8 @@ Grafuria is for **drawing graphs and watching algorithms work on them**, step by
 
 Algorithms are written in **Lua**.
 
+It is made for **prototyping, testing, validating, experimenting and learning**: watching the algorithm think, sketching ideas, finding the cases where it fails. It is **not** made for measuring performance: times measured here include the interpreter and the drawing. Once an algorithm is mature, the version to apply and measure is written separately, in a compiled language (that is what happened to Nemertea, measured in C++).
+
 This tutorial has two parts:
 
 1. **Using Grafuria**: open it, run ready-made algorithms, draw and save graphs.

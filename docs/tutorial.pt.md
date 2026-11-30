@@ -4,6 +4,8 @@ O Grafuria serve para **desenhar grafos e ver algoritmos trabalhando sobre eles*
 
 Os algoritmos são escritos em **Lua**.
 
+Ele é feito para **prototipar, testar, validar, experimentar e aprender**: ver o algoritmo pensar, rascunhar ideias, achar os casos em que ele falha. **Não** é feito para medir desempenho: os tempos medidos aqui incluem o interpretador e o desenho. Quando um algoritmo estiver maduro, a versão para aplicar e medir é escrita à parte, numa linguagem compilada (foi o que aconteceu com o Nemertea, medido em C++).
+
 Este tutorial tem duas partes:
 
 1. **Usar o Grafuria**: abrir, rodar algoritmos prontos, desenhar e salvar grafos.

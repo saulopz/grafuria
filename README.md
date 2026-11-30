@@ -11,9 +11,15 @@ Created: 2024-10-25
 
 **Grafuria** is a tool to create graphs and watch algorithms work on them, step by step. Algorithms are written in **Lua**.
 
-It runs in the browser, served by a small program on your own computer: draw directed or undirected graphs (directed ones may have edges both ways and loops), give weights to edges, and run algorithms that colour vertices and edges as they work. A headless mode runs the same algorithms many times for experiments.
+It runs in the browser, served by a small program on your own computer: draw directed or undirected graphs (directed ones may have edges both ways and loops), give weights to edges, and run algorithms that colour vertices and edges as they work. A headless mode runs the same algorithms many times, for experiments such as how often a heuristic succeeds.
 
 ![Grafuria solving the dodecahedron](docs/img/solved.png)
+
+### What Grafuria is for (and what it is not for)
+
+Grafuria is for **prototyping, testing, validating, experimenting with and learning** graph algorithms, while watching them work. You can sketch ideas by hand, check an answer, find the cases where an algorithm fails, and repeat any run exactly.
+
+It is **not** a tool to compare performance. Times measured in Grafuria include the Lua interpreter and the drawing, so they say little about the algorithm itself, and they must not be used as benchmark results. Once an algorithm is mature, an implementation to apply and measure it (in C, C++, Rust...) is a different project, where memory and speed matter. Nemertea followed that path: it was born in Grafuria, and it is measured in C++ ([nemertea_cpp](https://github.com/saulopz/nemertea_cpp)).
 
 **Tutorial:** [Português](docs/tutorial.pt.md) · [English](docs/tutorial.en.md). It is also available inside Grafuria.
 
