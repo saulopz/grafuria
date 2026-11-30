@@ -48,6 +48,9 @@
         <button id="pause" title="Pause">&#10074;&#10074; Pause</button>
         <button id="stop" title="Stop">&#9632; Stop</button>
         <button id="clear" title="Clear states">&#8635; Clear</button>
+        <button id="sketch" aria-pressed="false"
+                title="Mark vertices and edges by hand to try ideas: click marks, Shift+click crosses out, Ctrl+Z undoes, Ctrl+Y redoes">&#9998; Sketch</button>
+        <button id="check" title="Do the black (ACTIVE) edges form a Hamiltonian cycle or path?">&#10003; Check</button>
       </div>
       <label class="field">Speed <span id="speed-value">10</span>
         <input id="speed" type="range" min="1" max="10" value="10">
@@ -80,6 +83,7 @@
           <li><b>Drag</b> a vertex: move</li>
           <li><b>Delete</b>: remove the selected vertex or edge</li>
           <li><b>Wheel</b>: zoom · drag the background: pan</li>
+          <li><b>Sketch</b> on: click marks, Shift+click crosses out, Ctrl+Z / Ctrl+Y undo / redo</li>
         </ul>
       </details>
     </aside>

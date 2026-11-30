@@ -49,6 +49,7 @@ type Session struct {
 	// paramOverrides holds values changed in the interface; they apply to
 	// the next runs until reset or saved to the algorithm's params.json.
 	paramOverrides map[string]any
+	sketch         sketchState // marking by hand; see sketch.go
 
 	speed   atomic.Int32
 	paused  atomic.Bool
@@ -147,7 +148,8 @@ func (s *Session) running() bool {
 
 func (s *Session) status() Message {
 	return Message{"type": "status", "running": s.running(), "paused": s.paused.Load(),
-		"speed": int(s.speed.Load())}
+		"speed": int(s.speed.Load()), "sketch": s.sketch.on,
+		"undo": len(s.sketch.undo), "redo": len(s.sketch.redo)}
 }
 
 func errorMessage(format string, args ...any) []Message {
@@ -322,6 +324,7 @@ func (s *Session) Handle(cmd Message) []Message {
 	case "new_graph":
 		return s.newGraph(!truthy(cmd["directed"]))
 	case "play":
+		s.endSketch()
 		return s.play()
 	case "pause":
 		s.paused.Store(true)
@@ -330,11 +333,22 @@ func (s *Session) Handle(cmd Message) []Message {
 		s.stop()
 		return []Message{s.status()}
 	case "clear":
+		s.endSketch()
 		s.stopAndWait()
 		if s.graph != nil {
 			s.graph.ResetStates()
 		}
 		return []Message{s.status()}
+	case "sketch":
+		return s.setSketch(truthy(cmd["on"]))
+	case "mark":
+		return append(s.markElement(cmd), s.status())
+	case "undo":
+		return append(s.undoMark(), s.status())
+	case "redo":
+		return append(s.redoMark(), s.status())
+	case "check":
+		return s.check()
 	case "set_param":
 		return s.setParam(cmd)
 	case "reset_params":
@@ -357,6 +371,9 @@ func (s *Session) Handle(cmd Message) []Message {
 		if s.running() {
 			return errorMessage("Stop the algorithm before editing the graph.")
 		}
+		if s.sketch.on {
+			return errorMessage("Leave Sketch to edit the graph.")
+		}
 		if s.graph == nil {
 			return errorMessage("No graph: choose one or create a new graph.")
 		}
@@ -368,6 +385,7 @@ func (s *Session) Handle(cmd Message) []Message {
 }
 
 func (s *Session) setGraph(g *graph.Graph, name string) {
+	s.endSketch()
 	g.Listener = s.onChange
 	s.graph, s.graphName = g, name
 	s.snapshot = g.ToFile()

@@ -80,7 +80,7 @@ Foi rápido demais? Arraste **Speed** para 3 e aperte **Play** de novo. Agora d�
 | Amarelo | `NONE` | ainda não foi tocado |
 | Azul | `TESTING` | sendo testado agora |
 | Preto (aresta grossa) | `ACTIVE` | faz parte da resposta |
-| Laranja | `INVALID` | descartado |
+| Laranja (vértice em losango, aresta tracejada) | `INVALID` | descartado |
 
 Quem escolhe essas cores é o algoritmo: ele muda o **estado** de cada vértice e aresta.
 
@@ -104,6 +104,21 @@ Quando o algoritmo termina, o quadro de status mostra **✓ Solved** (resolvido)
 - **Pause**: pausa.
 - **Stop**: interrompe.
 - **Clear**: apaga as cores e o log, deixando o grafo como estava.
+- **Sketch** e **Check**: veja a próxima seção.
+
+### Rascunhar à mão: Sketch e Check
+
+Às vezes a gente quer testar uma ideia: "e se o ciclo passasse por aqui em vez de ali?". No papel, isso vira rabisco. No Grafuria, aperte **Sketch**: o fundo vira papel quadriculado, e os cliques passam a marcar.
+
+- **Clique** num vértice ou aresta: marca como `ACTIVE` (preto). Clicar de novo desmarca.
+- **Shift+clique**: risca, como `INVALID` (descartado).
+- **Ctrl+Z** desfaz a última marca, quantas vezes quiser; **Ctrl+Y** refaz.
+
+Dá para rascunhar num grafo limpo ou em cima do resultado de um algoritmo. Enquanto o Sketch está ligado, o grafo não pode ser editado (os cliques são marcas). **Play** e **Clear** desligam o Sketch.
+
+O **Check** responde se as arestas pretas formam um **ciclo hamiltoniano**, um **caminho hamiltoniano**, ou nenhum dos dois, e nesse caso diz o porquê: quais vértices ficaram de fora, quais têm mais de duas arestas marcadas, ou se o desenho se partiu em pedaços. Em grafos dirigidos, ele também confere o sentido das setas. Funciona com ou sem Sketch: serve para conferir a resposta de um algoritmo.
+
+Um bom exercício: abra o `dodecahedron.json`, ligue o Sketch e tente achar um ciclo à mão. É o quebra-cabeça que Hamilton inventou em 1857. Com **View → Fill closed cycle** marcado, a área se preenche quando o ciclo fecha.
 
 ### O log
 

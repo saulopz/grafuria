@@ -12,6 +12,7 @@ let ws = null;
 let running = false;
 let finishedState = ""; // "", "solved" or "failed"
 let selected = null;    // {kind: "v" | "e", id: number}
+let sketching = false;  // Sketch mode: clicks mark instead of select/edit
 
 // ---------------------------------------------------------------- canvas
 const cy = cytoscape({
@@ -36,6 +37,10 @@ const cy = cytoscape({
     { selector: ".active", style: { "background-color": "#1d1d1f", "line-color": "#1d1d1f", "target-arrow-color": "#1d1d1f" } },
     { selector: "edge.active", style: { "width": 4 } },
     { selector: ".invalid", style: { "background-color": "DarkOrange", "line-color": "DarkOrange", "target-arrow-color": "DarkOrange" } },
+    // INVALID also has a shape, since orange and gold look alike to many
+    // colour-blind people: a diamond vertex, a dashed edge.
+    { selector: "node.invalid", style: { "shape": "diamond", "width": 16, "height": 16 } },
+    { selector: "edge.invalid", style: { "line-style": "dashed", "line-dash-pattern": [6, 4], "width": 3 } },
     // Selection: a halo, so it never hides the state colour.
     { selector: ".picked", style: {
         "underlay-color": "#1d1d1f", "underlay-opacity": 0.25, "underlay-padding": 7 } },
@@ -186,7 +191,7 @@ function select(target) {
 
 // ---------------------------------------------------------------- editing
 cy.on("dbltap", (evt) => {
-  if (evt.target !== cy || running) return;
+  if (evt.target !== cy || running || sketching) return;
   send({ cmd: "add_vertex", x: evt.position.x, y: evt.position.y });
 });
 
@@ -194,8 +199,17 @@ cy.on("tap", (evt) => {
   if (evt.target === cy) select(null);
 });
 
+// In Sketch, a click marks (ACTIVE), Shift+click crosses out (INVALID);
+// clicking again takes the mark back. The server keeps the undo history.
+const INVALID = 4;
+function sketchMark(kind, id, evt) {
+  const shift = evt.originalEvent && evt.originalEvent.shiftKey;
+  send({ cmd: "mark", kind, id, ...(shift ? { state: INVALID } : {}) });
+}
+
 cy.on("tap", "node", (evt) => {
   const id = evt.target.data("vid");
+  if (sketching) return sketchMark("v", id, evt);
   const shift = evt.originalEvent && evt.originalEvent.shiftKey;
   if (shift && selected && selected.kind === "v" && selected.id !== id && !running) {
     send({ cmd: "add_edge", a: selected.id, b: id });
@@ -203,7 +217,11 @@ cy.on("tap", "node", (evt) => {
   select({ kind: "v", id });
 });
 
-cy.on("tap", "edge", (evt) => select({ kind: "e", id: evt.target.data("eid") }));
+cy.on("tap", "edge", (evt) => {
+  const id = evt.target.data("eid");
+  if (sketching) return sketchMark("e", id, evt);
+  select({ kind: "e", id });
+});
 
 cy.on("dragfree", "node", (evt) => {
   const p = evt.target.position();
@@ -212,7 +230,14 @@ cy.on("dragfree", "node", (evt) => {
 
 document.addEventListener("keydown", (evt) => {
   const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
-  if (typing || !selected || running) return;
+  if (typing) return;
+  if (sketching && (evt.ctrlKey || evt.metaKey)) {
+    const key = evt.key.toLowerCase();
+    if (key === "z" && !evt.shiftKey) { evt.preventDefault(); send({ cmd: "undo" }); }
+    if (key === "y" || (key === "z" && evt.shiftKey)) { evt.preventDefault(); send({ cmd: "redo" }); }
+    return;
+  }
+  if (!selected || running || sketching) return;
   if (evt.key === "Delete" || evt.key === "Backspace") {
     evt.preventDefault();
     send({ cmd: selected.kind === "v" ? "delete_vertex" : "delete_edge", id: selected.id });
@@ -262,9 +287,33 @@ function fillSelect(select, items) {
   select.value = current;
 }
 
+function setSketching(value) {
+  sketching = value;
+  $("sketch").setAttribute("aria-pressed", String(value));
+  $("stage").classList.toggle("sketch", value);
+  document.body.classList.toggle("sketching", value);
+  cy.autoungrabify(running || sketching);
+  if (value) select(null);
+}
+
+// describeCheck turns the server's answer into one line for the status.
+function describeCheck(m) {
+  if (m.result === "cycle") return [`✓ Hamiltonian cycle (${m.marked} edges)`, "solved"];
+  if (m.result === "path") return [`✓ Hamiltonian path, not a cycle (${m.marked} edges)`, "solved"];
+  if (!m.marked) return ["✗ No edge is marked (black).", "failed"];
+  const list = (ids) => ids.length > 8 ? ids.slice(0, 8).join(", ") + ` and ${ids.length - 8} more` : ids.join(", ");
+  const problems = [];
+  if (m.outside.length) problems.push(`outside: ${list(m.outside)}`);
+  if (m.crowded.length) problems.push(`more than 2 marked edges: ${list(m.crowded)}`);
+  if (m.direction.length) problems.push(`arrows break at: ${list(m.direction)}`);
+  if (m.pieces > 1) problems.push(`${m.pieces} separate pieces`);
+  if (!problems.length) problems.push("the ends do not close a cycle"); // e.g. a cycle plus a path
+  return ["✗ Not Hamiltonian. " + problems.join("; ") + ".", "failed"];
+}
+
 function setRunning(value) {
   running = value;
-  cy.autoungrabify(running); // no dragging while an algorithm runs
+  cy.autoungrabify(running || sketching); // no dragging while an algorithm runs or in Sketch
   document.body.classList.toggle("locked", running);
   for (const id of ["save", "new-graph", "directed", "graph-select"]) $(id).disabled = running;
 }
@@ -329,7 +378,12 @@ const handlers = {
     $("pause").disabled = !m.running || m.paused;
     $("stop").disabled = !m.running;
     setRunning(m.running);
-    if (m.running) {
+    setSketching(!!m.sketch);
+    $("sketch").disabled = m.running;
+    $("check").disabled = m.running;
+    if (m.sketch) {
+      setStatus(`✎ Sketch: click marks, Shift+click crosses out, Ctrl+Z undoes (${m.undo} done)`);
+    } else if (m.running) {
       setCanvasMode("running");
       setStatus(m.paused ? "⏸ Paused" : "▶ Running…");
     } else if (!finishedState) {
@@ -342,6 +396,10 @@ const handlers = {
     setCanvasMode(finishedState);
     const time = m.time == null ? "" : ` in ${Number(m.time).toFixed(4)} s`;
     setStatus(m.solved ? `✓ Solved${time}` : `✗ Not solved${time}`, finishedState);
+  },
+  check(m) {
+    const [text, cls] = describeCheck(m);
+    setStatus(text, cls);
   },
   error(m) { setStatus("⚠ " + m.message); },
 };
@@ -463,6 +521,8 @@ $("params-reset").onclick = () => send({ cmd: "reset_params" });
 $("params-save").onclick = () => send({ cmd: "save_params" });
 $("pause").onclick = () => send({ cmd: "pause" });
 $("stop").onclick = () => send({ cmd: "stop" });
+$("sketch").onclick = () => send({ cmd: "sketch", on: !sketching });
+$("check").onclick = () => send({ cmd: "check" });
 $("clear").onclick = () => {
   finishedState = "";
   $("log").innerHTML = "";

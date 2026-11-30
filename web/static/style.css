@@ -26,6 +26,15 @@ html, body { margin: 0; height: 100%; }
 #stage.running { background: var(--bg-running); }
 #stage.solved { background: var(--bg-solved); }
 #stage.failed { background: var(--bg-failed); }
+/* Sketch: graph paper, so the mode shows without depending on colour. */
+#stage.sketch {
+  background-color: #fbfaf5;
+  background-image: linear-gradient(rgba(29, 29, 31, .07) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(29, 29, 31, .07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+#sketch[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sketching #cy { cursor: crosshair; }
 #cy { position: absolute; inset: 0; }
 /* The filled cycle: hatching plus a light tint, readable on every
    background and without depending on colour. */

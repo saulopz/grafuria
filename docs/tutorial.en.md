@@ -80,7 +80,7 @@ Too fast? Drag **Speed** to 3 and press **Play** again. Now you can follow it:
 | Yellow | `NONE` | not touched yet |
 | Blue | `TESTING` | being tested now |
 | Black (thick edge) | `ACTIVE` | part of the answer |
-| Orange | `INVALID` | discarded |
+| Orange (diamond vertex, dashed edge) | `INVALID` | discarded |
 
 The algorithm chooses these colours: it changes the **state** of each vertex and edge.
 
@@ -104,6 +104,21 @@ When the algorithm ends, the status box shows **✓ Solved** or **✗ Not solved
 - **Pause**: pauses.
 - **Stop**: interrupts.
 - **Clear**: removes the colours and the log, leaving the graph as it was.
+- **Sketch** and **Check**: see the next section.
+
+### Sketching by hand: Sketch and Check
+
+Sometimes we want to try an idea: "what if the cycle went this way instead of that way?". On paper, it becomes scribbles. In Grafuria, press **Sketch**: the background turns into graph paper, and clicks start marking.
+
+- **Click** a vertex or edge: marks it `ACTIVE` (black). Clicking again unmarks it.
+- **Shift+click**: crosses it out, as `INVALID` (discarded).
+- **Ctrl+Z** undoes the last mark, as many times as you like; **Ctrl+Y** redoes.
+
+You can sketch on a clean graph or on top of an algorithm's result. While Sketch is on, the graph cannot be edited (clicks are marks). **Play** and **Clear** turn Sketch off.
+
+**Check** tells whether the black edges form a **Hamiltonian cycle**, a **Hamiltonian path**, or neither, and in that case why: which vertices were left out, which have more than two marked edges, or whether the drawing broke into pieces. In directed graphs it also checks the direction of the arrows. It works with or without Sketch: use it to check an algorithm's answer.
+
+A good exercise: open `dodecahedron.json`, turn Sketch on and try to find a cycle by hand. It is the puzzle Hamilton invented in 1857. With **View → Fill closed cycle** ticked, the area fills when the cycle closes.
 
 ### The log
 

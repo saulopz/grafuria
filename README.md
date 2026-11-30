@@ -83,8 +83,9 @@ A graph and an algorithm can be chosen in the address, which is handy for classe
 | delete | select and press Delete |
 | name a vertex / weight an edge | select it and edit in the side panel |
 | zoom / pan | mouse wheel / drag the background |
+| sketch by hand (with **Sketch** on) | click marks, Shift+click crosses out, Ctrl+Z / Ctrl+Y undo / redo |
 
-The side panel opens and saves graphs (into `graphs/`), chooses the algorithm, and controls the run: **Play**, **Pause**, **Stop**, **Clear** and **Speed**. Editing is locked while an algorithm runs.
+The side panel opens and saves graphs (into `graphs/`), chooses the algorithm, and controls the run: **Play**, **Pause**, **Stop**, **Clear** and **Speed**. Editing is locked while an algorithm runs. **Sketch** marks vertices and edges by hand to try ideas; **Check** tells whether the black edges form a Hamiltonian cycle or path, and if not, why.
 
 ### Headless mode (experiments)
 
@@ -239,7 +240,7 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 
 * Bidirectional edges (A->B and B->A) are not supported in directed graphs.
 * Self-loops (edges from a vertex to itself) are not supported.
-* Not yet in the web interface (they existed in the Tkinter interface of `v2.0-python`): the debug mode (toggling elements after a run), and the execution history file.
+* Not yet in the web interface (it existed in the Tkinter interface of `v2.0-python`): the execution history file. (The old debug mode is now **Sketch**.)
 
 ---
 
