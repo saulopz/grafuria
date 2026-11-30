@@ -330,7 +330,7 @@ function showSummary(m) {
   };
   add("Steps", Number(m.steps).toLocaleString());
   if (m.time != null) add("Time", `${Number(m.time).toFixed(4)} s (in the interface; measure with headless)`);
-  add("Black edges", describeCheck(m.check)[0].replace(/^[✓✗] /, ""));
+  add("Black edges", describeCheck(m.check)[0].replace(/^[✓✗] The black edges /, "").replace(/^[✓✗] /, ""));
   add("Seed", String(m.seed));
   lastCommand = m.command || "";
   $("copy-command").hidden = !lastCommand;
@@ -351,9 +351,12 @@ $("copy-command").onclick = async () => {
 };
 
 // describeCheck turns the server's answer into one line for the status.
+// It speaks about the drawing (the black edges), never about the graph:
+// that these edges are not a Hamiltonian cycle says nothing about whether
+// the graph has one.
 function describeCheck(m) {
-  if (m.result === "cycle") return [`✓ Hamiltonian cycle (${m.marked} edges)`, "solved"];
-  if (m.result === "path") return [`✓ Hamiltonian path, not a cycle (${m.marked} edges)`, "solved"];
+  if (m.result === "cycle") return [`✓ The black edges are a Hamiltonian cycle (${m.marked} edges)`, "solved"];
+  if (m.result === "path") return [`✓ The black edges are a Hamiltonian path, not a cycle (${m.marked} edges)`, "solved"];
   if (!m.marked) return ["✗ No edge is marked (black).", "failed"];
   const list = (ids) => ids.length > 8 ? ids.slice(0, 8).join(", ") + ` and ${ids.length - 8} more` : ids.join(", ");
   const problems = [];
@@ -362,7 +365,7 @@ function describeCheck(m) {
   if (m.direction.length) problems.push(`arrows break at: ${list(m.direction)}`);
   if (m.pieces > 1) problems.push(`${m.pieces} separate pieces`);
   if (!problems.length) problems.push("the ends do not close a cycle"); // e.g. a cycle plus a path
-  return ["✗ Not Hamiltonian. " + problems.join("; ") + ".", "failed"];
+  return ["✗ The black edges are not a Hamiltonian cycle or path. " + problems.join("; ") + ".", "failed"];
 }
 
 function setRunning(value) {

@@ -98,7 +98,7 @@ Quando o algoritmo termina, o quadro de status mostra **✓ Solved** (resolvido)
 
 - **Steps**: quantos passos (`app:step()`) o algoritmo deu. Diferente do tempo, não depende do computador nem da velocidade: serve para comparar execuções.
 - **Time**: o tempo que o algoritmo informou. Na interface ele inclui desenho e pausas, então é só uma referência: para medir, use o modo headless.
-- **Black edges**: a conferência das arestas pretas, como o **Check** faz. Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo.
+- **Black edges**: a conferência das arestas pretas, como o **Check** faz. Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo. Repare que ela fala do **desenho**, não do grafo: "as arestas pretas não são um ciclo hamiltoniano" não quer dizer que o grafo não tenha um. Uma heurística como o Nemertea, quando falha, só pode dizer "não encontrei". Afirmar que um grafo **não** tem ciclo hamiltoniano exige prova: uma busca exaustiva, como a do `hamilton-brute`, ou um argumento sobre a estrutura do grafo.
 - **Seed**: a semente do sorteio desta execução.
 - **Copy headless command**: copia o comando que repete **exatamente** esta execução no terminal (na pasta do Grafuria). Serve, por exemplo, para guardar e estudar um caso em que o algoritmo falhou. Se o grafo tiver mudanças não salvas, salve-o antes, para o comando valer.
 
@@ -122,7 +122,7 @@ Quando o algoritmo termina, o quadro de status mostra **✓ Solved** (resolvido)
 
 Dá para rascunhar num grafo limpo ou em cima do resultado de um algoritmo. Enquanto o Sketch está ligado, o grafo não pode ser editado (os cliques são marcas). **Play** e **Clear** desligam o Sketch.
 
-O **Check** responde se as arestas pretas formam um **ciclo hamiltoniano**, um **caminho hamiltoniano**, ou nenhum dos dois, e nesse caso diz o porquê: quais vértices ficaram de fora, quais têm mais de duas arestas marcadas, ou se o desenho se partiu em pedaços. Em grafos dirigidos, ele também confere o sentido das setas. Funciona com ou sem Sketch: serve para conferir a resposta de um algoritmo.
+O **Check** responde se as arestas pretas formam um **ciclo hamiltoniano**, um **caminho hamiltoniano**, ou nenhum dos dois (ele confere o desenho, não o grafo), e nesse caso diz o porquê: quais vértices ficaram de fora, quais têm mais de duas arestas marcadas, ou se o desenho se partiu em pedaços. Em grafos dirigidos, ele também confere o sentido das setas. Funciona com ou sem Sketch: serve para conferir a resposta de um algoritmo.
 
 Um bom exercício: abra o `dodecahedron.json`, ligue o Sketch e tente achar um ciclo à mão. É o quebra-cabeça que Hamilton inventou em 1857. Com **View → Fill closed cycle** marcado, a área se preenche quando o ciclo fecha.
 

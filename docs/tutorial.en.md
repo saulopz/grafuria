@@ -98,7 +98,7 @@ When the algorithm ends, the status box shows **✓ Solved** or **✗ Not solved
 
 - **Steps**: how many steps (`app:step()`) the algorithm took. Unlike time, it does not depend on the computer or the speed: use it to compare runs.
 - **Time**: the time the algorithm reported. In the interface it includes drawing and pauses, so it is only a hint: to measure, use headless mode.
-- **Black edges**: a check of the black edges, as **Check** does. If the algorithm says it solved the problem and the check disagrees, there is a bug in the algorithm.
+- **Black edges**: a check of the black edges, as **Check** does. If the algorithm says it solved the problem and the check disagrees, there is a bug in the algorithm. Note that it speaks about the **drawing**, not the graph: "the black edges are not a Hamiltonian cycle" does not mean the graph has none. A heuristic such as Nemertea, when it fails, can only say "not found". Stating that a graph has **no** Hamiltonian cycle takes a proof: an exhaustive search, like `hamilton-brute`, or an argument about the structure of the graph.
 - **Seed**: the random seed of this run.
 - **Copy headless command**: copies the command that repeats **exactly** this run in a terminal (in the Grafuria folder). Useful, for example, to keep and study a case where the algorithm failed. If the graph has unsaved changes, save it first so the command holds.
 
@@ -122,7 +122,7 @@ Sometimes we want to try an idea: "what if the cycle went this way instead of th
 
 You can sketch on a clean graph or on top of an algorithm's result. While Sketch is on, the graph cannot be edited (clicks are marks). **Play** and **Clear** turn Sketch off.
 
-**Check** tells whether the black edges form a **Hamiltonian cycle**, a **Hamiltonian path**, or neither, and in that case why: which vertices were left out, which have more than two marked edges, or whether the drawing broke into pieces. In directed graphs it also checks the direction of the arrows. It works with or without Sketch: use it to check an algorithm's answer.
+**Check** tells whether the black edges form a **Hamiltonian cycle**, a **Hamiltonian path**, or neither (it checks the drawing, not the graph), and in that case why: which vertices were left out, which have more than two marked edges, or whether the drawing broke into pieces. In directed graphs it also checks the direction of the arrows. It works with or without Sketch: use it to check an algorithm's answer.
 
 A good exercise: open `dodecahedron.json`, turn Sketch on and try to find a cycle by hand. It is the puzzle Hamilton invented in 1857. With **View → Fill closed cycle** ticked, the area fills when the cycle closes.
 
