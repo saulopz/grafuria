@@ -77,9 +77,9 @@ function BFS:run()
             break -- We get out of the loop if we find destiny
         end
 
-        local edge_size = current.vertex:get_edge_size()
+        local edge_size = current.vertex:get_out_edge_size()
         for i = 1, edge_size do
-            local edge = current.vertex:get_edge(i)
+            local edge = current.vertex:get_out_edge(i)
             local neighbor = current.vertex:get_adjacent(edge)
             if neighbor:get_state() ~= State.TESTING then
                 local node = BFSNode.new(neighbor, edge, current)

@@ -5,9 +5,9 @@ found = false
 function first_path(root)
     root:set_state(State.ACTIVE)
     table.insert(path, root:get_id())
-    local edge_size = root:get_edge_size()
+    local edge_size = root:get_out_edge_size()
     for i = 1, edge_size do
-        local edge = root:get_edge(i)
+        local edge = root:get_out_edge(i)
         if edge:get_state() ~= State.ACTIVE then
             local adjacent = root:get_adjacent(edge)
             if adjacent:get_state() ~= State.ACTIVE then

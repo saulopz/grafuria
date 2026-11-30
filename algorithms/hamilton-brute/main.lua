@@ -1,7 +1,7 @@
---- Verifica se dois vértices são adjacentes
+--- Verifica se há aresta de a para b (num grafo dirigido, segue a seta)
 ---@return boolean
 local function is_adjacent(a, b)
-    return a:is_connected(b)
+    return a:get_edge_to(b) ~= nil
 end
 
 --- Busca em profundidade com retrocesso (backtracking).
@@ -22,8 +22,8 @@ local function find_hamiltonian_cycle(path, in_path, n)
         return nil
     end
 
-    for i = 1, last:get_edge_size() do
-        local edge = last:get_edge(i)
+    for i = 1, last:get_out_edge_size() do
+        local edge = last:get_out_edge(i)
         local neighbor = last:get_adjacent(edge)
         if not in_path[neighbor:get_id()] then
             table.insert(path, neighbor)
@@ -71,16 +71,8 @@ function brute_force_hamiltonian()
             -- Marcar o vértice como ativo
             current:set_state(State.ACTIVE)
 
-            -- Encontrar e marcar a aresta entre o vértice atual e o próximo
-            local edge_size = current:get_edge_size()
-            for j = 1, edge_size do
-                local edge = current:get_edge(j)
-                local neighbor = current:get_adjacent(edge)
-                if neighbor:get_id() == next:get_id() then
-                    edge:set_state(State.ACTIVE)
-                    break
-                end
-            end
+            -- Marcar a aresta do vértice atual para o próximo
+            current:get_edge_to(next):set_state(State.ACTIVE)
         end
         local end_time = os.clock()
         local execution_time = end_time - start_time

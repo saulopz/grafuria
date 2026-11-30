@@ -73,9 +73,9 @@ function DFS:visit(current)
     end
     current.vertex:set_state(State.TESTING)
     app:step()
-    local edge_size = current.vertex:get_edge_size()
+    local edge_size = current.vertex:get_out_edge_size()
     for i = 1, edge_size do
-        local edge = current.vertex:get_edge(i)
+        local edge = current.vertex:get_out_edge(i)
         local vertex_neighbor = current.vertex:get_adjacent(edge)
         if vertex_neighbor and vertex_neighbor:get_state() == State.NONE then
             edge:set_state(State.TESTING)

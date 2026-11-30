@@ -147,6 +147,40 @@ type runner struct {
 	rng      *rand.Rand
 	vertices map[*graph.Vertex]*lua.LUserData // one userdata per vertex: == works
 	edges    map[*graph.Edge]*lua.LUserData
+	// out and in cache each vertex's outgoing and incoming edges: the
+	// graph cannot be edited while an algorithm runs.
+	out, in map[*graph.Vertex][]*graph.Edge
+}
+
+func (r *runner) outEdges(v *graph.Vertex) []*graph.Edge {
+	if r.out == nil {
+		r.out = map[*graph.Vertex][]*graph.Edge{}
+	}
+	if _, ok := r.out[v]; !ok {
+		r.out[v] = v.OutEdges()
+	}
+	return r.out[v]
+}
+
+func (r *runner) inEdges(v *graph.Vertex) []*graph.Edge {
+	if r.in == nil {
+		r.in = map[*graph.Vertex][]*graph.Edge{}
+	}
+	if _, ok := r.in[v]; !ok {
+		r.in[v] = v.InEdges()
+	}
+	return r.in[v]
+}
+
+// edgeAt pushes edges[i-1] (Lua counts from 1), or nil.
+func (r *runner) edgeAt(L *lua.LState, edges []*graph.Edge) int {
+	i := L.CheckInt(2) - 1
+	if i < 0 || i >= len(edges) {
+		L.Push(lua.LNil)
+		return 1
+	}
+	L.Push(r.wrapEdge(edges[i]))
+	return 1
 }
 
 func (r *runner) install() {
@@ -177,6 +211,7 @@ func (r *runner) install() {
 		"get_vertex_size":    r.appVertexSize,
 		"get_vertex":         r.appGetVertex,
 		"get_vertex_by_id":   r.appGetVertexByID,
+		"is_directed":        func(L *lua.LState) int { r.app(L); L.Push(lua.LBool(!r.g.Bidirectional)); return 1 },
 	})
 	r.newType(vertexType, map[string]lua.LGFunction{
 		"get_type":             func(L *lua.LState) int { r.vertex(L); L.Push(lua.LString("Vertex")); return 1 },
@@ -189,6 +224,10 @@ func (r *runner) install() {
 		"get_edge_size":        func(L *lua.LState) int { L.Push(lua.LNumber(len(r.vertex(L).Edges))); return 1 },
 		"get_active_edge_size": func(L *lua.LState) int { L.Push(lua.LNumber(r.vertex(L).ActiveEdges())); return 1 },
 		"get_edge":             r.vertexGetEdge,
+		"get_out_edge_size":    func(L *lua.LState) int { L.Push(lua.LNumber(len(r.outEdges(r.vertex(L))))); return 1 },
+		"get_out_edge":         func(L *lua.LState) int { return r.edgeAt(L, r.outEdges(r.vertex(L))) },
+		"get_in_edge_size":     func(L *lua.LState) int { L.Push(lua.LNumber(len(r.inEdges(r.vertex(L))))); return 1 },
+		"get_in_edge":          func(L *lua.LState) int { return r.edgeAt(L, r.inEdges(r.vertex(L))) },
 		"get_adjacent":         r.vertexGetAdjacent,
 		"get_edge_to":          r.vertexGetEdgeTo,
 		"is_connected":         r.vertexIsConnected,

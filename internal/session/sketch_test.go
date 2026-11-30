@@ -133,3 +133,42 @@ func TestCheckFollowsDirection(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+func TestCheckWithLoopsAndBothWays(t *testing.T) {
+	g := graph.New(false)
+	a, _ := g.AddVertexWithID(1, "", 0, 0)
+	b, _ := g.AddVertexWithID(2, "", 0, 0)
+	ab, _ := g.AddEdge(a, b, 1)
+	ba, _ := g.AddEdge(b, a, 1)
+	loop, _ := g.AddEdge(a, a, 1)
+	for _, e := range []*graph.Edge{ab, ba, loop} {
+		e.SetState(graph.Active)
+	}
+	if got := CheckHamiltonian(g); got["result"] != "cycle" || got["marked"] != 2 {
+		t.Fatalf("1 -> 2 -> 1 with a marked loop: %v", got)
+	}
+	ba.SetState(graph.None)
+	if got := CheckHamiltonian(g); got["result"] != "path" {
+		t.Fatalf("1 -> 2: %v", got)
+	}
+}
+
+func TestSetDirectedRefusalKeepsThePageInStep(t *testing.T) {
+	s, g := square(t, false)
+	g.AddEdge(g.VertexByID(2), g.VertexByID(1), 1) // 2 -> 1 next to 1 -> 2
+	m := s.Handle(Message{"cmd": "set_directed", "directed": false})
+	if m[0]["type"] != "error" || m[1]["type"] != "graph" {
+		t.Fatalf("got %v", m)
+	}
+	if g.Bidirectional {
+		t.Fatal("the graph must stay directed")
+	}
+	m = s.Handle(Message{"cmd": "reverse_edge", "id": 10.0}) // 1 -> 2 cannot turn: 2 -> 1 exists
+	if m[0]["type"] != "error" {
+		t.Fatalf("got %v", m)
+	}
+	m = s.Handle(Message{"cmd": "reverse_edge", "id": 11.0}) // 2 -> 3 becomes 3 -> 2
+	if m[0]["type"] != "edge_reversed" || m[0]["a"] != 3 || m[0]["b"] != 2 {
+		t.Fatalf("got %v", m)
+	}
+}

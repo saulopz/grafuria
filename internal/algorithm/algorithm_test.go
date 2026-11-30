@@ -534,3 +534,95 @@ func TestCheckParameter(t *testing.T) {
 		}
 	}
 }
+
+// directedFile writes a directed graph with these edges (vertex ids 1..n)
+// and returns the file.
+func directedFile(t *testing.T, n int, edges ...[2]int) string {
+	t.Helper()
+	f := graph.File{Bidirectional: false}
+	for id := 1; id <= n; id++ {
+		f.Vertex = append(f.Vertex, graph.VertexFile{ID: id, X: float64(id), Y: 0})
+	}
+	for i, e := range edges {
+		f.Edge = append(f.Edge, graph.EdgeFile{ID: i, A: e[0], B: e[1], Weight: 1})
+	}
+	g, err := graph.FromFile(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "directed.json")
+	if err := g.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestDirectedAPI(t *testing.T) {
+	// 1 -> 2, 2 -> 1, 1 -> 1 (loop), 3 -> 1
+	file := directedFile(t, 3, [2]int{1, 2}, [2]int{2, 1}, [2]int{1, 1}, [2]int{3, 1})
+	src := `
+local one, two, three = app:get_vertex_by_id(1), app:get_vertex_by_id(2), app:get_vertex_by_id(3)
+assert(app:is_directed())
+assert(one:get_edge_size() == 4, "all edges of 1")
+assert(one:get_out_edge_size() == 2, "1 -> 2 and the loop")
+assert(one:get_in_edge_size() == 3, "2 -> 1, the loop, 3 -> 1")
+assert(one:get_out_edge(3) == nil)
+assert(one:get_edge_to(two):get_b() == two, "1 -> 2")
+assert(two:get_edge_to(one):get_b() == one, "2 -> 1 is another edge")
+assert(one:get_edge_to(two) ~= two:get_edge_to(one))
+assert(one:get_edge_to(three) == nil and three:get_edge_to(one) ~= nil, "only 3 -> 1")
+assert(one:get_edge_to(one):get_adjacent(one) == one, "a loop leads back")
+app:set_solved(true)`
+	dir := newAlgorithm(t, "api", map[string]string{MainFile: src})
+	r := run(t, file, dir, 1, nil)
+	if r.err != nil || !r.host.solved {
+		t.Fatalf("err=%v solved=%v", r.err, r.host.solved)
+	}
+}
+
+func TestBruteForceFollowsArrows(t *testing.T) {
+	// 1 -> 2 -> 3 -> 1 is a directed cycle; with 1 -> 3 instead of 3 -> 1
+	// there is none, although the undirected triangle has one.
+	cycle := run(t, directedFile(t, 3, [2]int{1, 2}, [2]int{2, 3}, [2]int{3, 1}), "algorithms/hamilton-brute", 1, nil)
+	if cycle.err != nil || !cycle.host.solved || !hamiltonianCycle(cycle.g) {
+		t.Fatalf("directed cycle: err=%v solved=%v", cycle.err, cycle.host.solved)
+	}
+	none := run(t, directedFile(t, 3, [2]int{1, 2}, [2]int{2, 3}, [2]int{1, 3}), "algorithms/hamilton-brute", 1, nil)
+	if none.err != nil || none.host.solved {
+		t.Fatalf("no directed cycle: err=%v solved=%v", none.err, none.host.solved)
+	}
+}
+
+func TestWalkFollowsArrows(t *testing.T) {
+	// 1 -> 2 -> 3, and 3 has no way out: the walk from 1 visits all three;
+	// from 3 it cannot move.
+	file := directedFile(t, 3, [2]int{1, 2}, [2]int{2, 3})
+	if r := run(t, file, "algorithms/walk", 1, map[string]any{"start": 1.0}); !r.host.solved {
+		t.Fatalf("from 1: %q", r.host.logs)
+	}
+	if r := run(t, file, "algorithms/walk", 1, map[string]any{"start": 3.0}); r.host.solved {
+		t.Fatalf("from 3 the walk cannot move: %q", r.host.logs)
+	}
+}
+
+// Every bundled algorithm copes with loops and edges both ways.
+func TestAlgorithmsRunOnDirectedGraphs(t *testing.T) {
+	var edges [][2]int
+	for i := 1; i <= 6; i++ {
+		next := i%6 + 1
+		edges = append(edges, [2]int{i, next}, [2]int{next, i})
+	}
+	edges = append(edges, [2]int{1, 1}, [2]int{4, 4})
+	file := directedFile(t, 6, edges...)
+	for _, dir := range []string{"algorithms/bfs", "algorithms/dfs", "algorithms/path", "algorithms/walk",
+		"algorithms/hamilton-brute", nemertea(t)} {
+		r := run(t, file, dir, 1, nil)
+		if r.err != nil {
+			t.Errorf("%s: %v", dir, r.err)
+		}
+	}
+	r := run(t, file, nemertea(t), 1, nil)
+	if len(r.host.logs) < 2 || !strings.Contains(r.host.logs[1], "treats this directed graph as undirected") {
+		t.Errorf("Nemertea must say it ignores the arrows: %q", r.host.logs)
+	}
+}

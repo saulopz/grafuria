@@ -11,7 +11,7 @@ Created: 2024-10-25
 
 **Grafuria** is a tool to create graphs and watch algorithms work on them, step by step. Algorithms are written in **Lua**.
 
-It runs in the browser, served by a small program on your own computer: draw directed or undirected graphs, give weights to edges, and run algorithms that colour vertices and edges as they work. A headless mode runs the same algorithms many times for experiments.
+It runs in the browser, served by a small program on your own computer: draw directed or undirected graphs (directed ones may have edges both ways and loops), give weights to edges, and run algorithms that colour vertices and edges as they work. A headless mode runs the same algorithms many times for experiments.
 
 ![Grafuria solving the dodecahedron](docs/img/solved.png)
 
@@ -159,6 +159,7 @@ Read them with `app:get_var("deep")` (the value only). Values are `true`/`false`
 | `get_vertex_size()` | number of vertices |
 | `get_vertex(position)` | vertex by position, 1..n (nil outside) |
 | `get_vertex_by_id(id)` | vertex by its id in the file |
+| `is_directed()` | true if the graph is directed |
 
 ### Vertex
 
@@ -168,10 +169,12 @@ Read them with `app:get_var("deep")` (the value only). Values are `true`/`false`
 | `get_x()`, `get_y()` | position |
 | `get_state()`, `set_state(state)` | reads or changes the state (the colour) |
 | `get_edge_size()` | number of edges |
-| `get_edge(position)` | edge by position, 1..n (nil outside) |
+| `get_edge(position)` | edge by position, 1..n (nil outside); all edges, ignoring direction |
+| `get_out_edge_size()`, `get_out_edge(position)` | only edges leaving the vertex (all of them in an undirected graph) |
+| `get_in_edge_size()`, `get_in_edge(position)` | only edges arriving at it (all of them in an undirected graph) |
 | `get_adjacent(edge)` | the vertex on the other side of the edge |
-| `get_edge_to(vertex)` | the edge to another vertex, or nil |
-| `is_connected(vertex)` | true if they are neighbours |
+| `get_edge_to(vertex)` | the edge from this vertex to the other (directed: following the arrow), or nil |
+| `is_connected(vertex)` | true if there is an edge between them, either way |
 | `get_active_edge_size()` | how many edges are `ACTIVE` |
 | `set_var(name, value)`, `get_var(name)` | notes on the vertex, cleared on every run |
 
@@ -180,7 +183,7 @@ Read them with `app:get_var("deep")` (the value only). Values are `true`/`false`
 | Method | What it does |
 | --- | --- |
 | `get_id()` | id |
-| `get_a()`, `get_b()` | the two vertices |
+| `get_a()`, `get_b()` | the two vertices (directed: the arrow goes from `a` to `b`) |
 | `get_adjacent(vertex)` | the vertex on the other side |
 | `get_state()`, `set_state(state)` | reads or changes the state |
 | `get_weight()`, `set_weight(weight)` | reads or changes the weight |
@@ -238,8 +241,7 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 
 ## Limitations and Future Work
 
-* Bidirectional edges (A->B and B->A) are not supported in directed graphs.
-* Self-loops (edges from a vertex to itself) are not supported.
+* Nemertea is defined for undirected graphs: in a directed graph it ignores the arrows (and says so in the log). Directed graphs are future work, as the paper notes.
 * Not yet in the web interface (it existed in the Tkinter interface of `v2.0-python`): the execution history file. (The old debug mode is now **Sketch**.)
 
 ---

@@ -34,6 +34,11 @@ require "nbfs"
 --- @return number Returns the number of vertices in the path.
 function nemertea()
     app:log("#Nemertea starting...")
+    if app:is_directed() then
+        -- Nemertea is defined for undirected graphs; directed graphs are
+        -- future work (see the paper).
+        app:log("#Note: Nemertea treats this directed graph as undirected (arrows are ignored).")
+    end
     local prev = nil -- Vertex before the current one
     local path_size = 1 -- Number of vertices in the path
     local vertex_size = app:get_vertex_size() -- Number of vertices in the graph

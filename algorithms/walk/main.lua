@@ -25,8 +25,8 @@ while not app:is_stopped() do
     local next_vertex, next_edge = nil, nil
 
     -- Look at the edges of the current vertex (Lua counts from 1).
-    for i = 1, current:get_edge_size() do
-        local edge = current:get_edge(i)
+    for i = 1, current:get_out_edge_size() do
+        local edge = current:get_out_edge(i)
         local neighbour = current:get_adjacent(edge)
         if neighbour:get_state() == State.NONE then
             neighbour:set_state(State.TESTING) -- show the candidate

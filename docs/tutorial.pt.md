@@ -153,7 +153,13 @@ Aperte **New graph** para começar do zero.
 
 ![Uma "casinha" desenhada à mão, com o vértice do telhado selecionado](img/drawing.png)
 
-Marque **Directed** para um grafo dirigido (as arestas ganham setas).
+Marque **Directed** para um grafo dirigido (as arestas ganham setas). Num grafo dirigido:
+
+- pode haver ida e volta entre dois vértices, A → B e B → A: as duas aparecem em curva;
+- pode haver **laço**, uma aresta do vértice para ele mesmo: selecione o vértice e dê **Shift+clique** nele mesmo;
+- ao selecionar uma aresta, o botão **⇄ Reverse** inverte a seta.
+
+Transformar um grafo não dirigido em dirigido sempre funciona: cada aresta vira uma seta, no sentido em que foi criada (use o **Reverse** para acertar as que ficarem ao contrário). O caminho inverso só é aceito se não houver ida e volta nem laços; senão, o Grafuria diz quais atrapalham.
 
 Para **salvar**, escreva um nome no campo ao lado de **Save** (por exemplo `casa`) e aperte **Save**. O arquivo vai para a pasta `graphs/`, como `casa.json`.
 
@@ -225,8 +231,8 @@ O `#` no começo da mensagem é o símbolo do log (seção 3).
 while not app:is_stopped() do
     local next_vertex, next_edge = nil, nil
 
-    for i = 1, current:get_edge_size() do
-        local edge = current:get_edge(i)
+    for i = 1, current:get_out_edge_size() do
+        local edge = current:get_out_edge(i)
         local neighbour = current:get_adjacent(edge)
         if neighbour:get_state() == State.NONE then
             neighbour:set_state(State.TESTING) -- mostra o candidato
@@ -248,8 +254,9 @@ while not app:is_stopped() do
 end
 ```
 
-Duas chamadas merecem atenção:
+Três chamadas merecem atenção:
 
+- **`get_out_edge`** dá as arestas que **saem** do vértice. Num grafo não dirigido, são todas; num dirigido, só as que seguem a seta. Assim o passeio funciona nos dois tipos. (`get_edge` dá todas, sem olhar a direção.)
 - **`app:step()`** faz a pausa que permite **ver** o algoritmo trabalhar. Quanto menor a velocidade, maior a pausa.
 - **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Stop**. Se o laço não pergunta, o Grafuria interrompe o algoritmo à força, no meio do que estiver fazendo. Perguntando, o seu algoritmo pode terminar direito: escrever no log até onde chegou, por exemplo.
 
@@ -369,6 +376,7 @@ Depois de tentar, compare com `algorithms/hamilton-brute/main.lua`.
 | `get_vertex_size()` | número de vértices |
 | `get_vertex(posição)` | vértice pela posição, de 1 a n |
 | `get_vertex_by_id(id)` | vértice pelo id do arquivo |
+| `is_directed()` | verdadeiro se o grafo é dirigido |
 
 ### Vértice
 
@@ -378,10 +386,12 @@ Depois de tentar, compare com `algorithms/hamilton-brute/main.lua`.
 | `get_x()`, `get_y()` | posição |
 | `get_state()`, `set_state(estado)` | lê ou muda o estado (a cor) |
 | `get_edge_size()` | número de arestas |
-| `get_edge(posição)` | aresta pela posição, de 1 a n |
+| `get_edge(posição)` | aresta pela posição, de 1 a n (todas, sem olhar a direção) |
+| `get_out_edge_size()`, `get_out_edge(posição)` | só as que **saem** (num grafo não dirigido, todas) |
+| `get_in_edge_size()`, `get_in_edge(posição)` | só as que **chegam** (num grafo não dirigido, todas) |
 | `get_adjacent(aresta)` | o vértice do outro lado da aresta |
-| `get_edge_to(vértice)` | a aresta até outro vértice (ou nada) |
-| `is_connected(vértice)` | verdadeiro se são vizinhos |
+| `get_edge_to(vértice)` | a aresta **deste** vértice até o outro (num dirigido, segue a seta), ou nada |
+| `is_connected(vértice)` | verdadeiro se há aresta entre os dois, em qualquer direção |
 | `get_active_edge_size()` | quantas arestas estão em `ACTIVE` |
 | `set_var(nome, valor)`, `get_var(nome)` | anotações suas no vértice (apagadas a cada execução) |
 
@@ -390,7 +400,7 @@ Depois de tentar, compare com `algorithms/hamilton-brute/main.lua`.
 | Método | O que faz |
 |---|---|
 | `get_id()` | id |
-| `get_a()`, `get_b()` | os dois vértices |
+| `get_a()`, `get_b()` | os dois vértices (num dirigido, a seta vai de `a` para `b`) |
 | `get_adjacent(vértice)` | o vértice do outro lado |
 | `get_state()`, `set_state(estado)` | lê ou muda o estado |
 | `get_weight()`, `set_weight(peso)` | lê ou muda o peso |

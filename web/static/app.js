@@ -27,7 +27,9 @@ const cy = cytoscape({
         "border-width": 2, "border-color": "#1d1d1f",
         "label": "data(name)", "font-size": 12, "text-valign": "top", "text-margin-y": -4 } },
     { selector: "edge", style: {
-        "width": 2, "line-color": "gold", "curve-style": "straight",
+        // bezier: a single edge is straight; A -> B next to B -> A curve
+        // apart, and a loop (A -> A) is drawn as a handle.
+        "width": 2, "line-color": "gold", "curve-style": "bezier", "control-point-step-size": 24,
         "target-arrow-color": "gold", "arrow-scale": 0.8 } },
     { selector: "edge.directed", style: { "target-arrow-shape": "triangle" } },
     { selector: "edge.weights", style: {
@@ -104,12 +106,11 @@ function resetStates() {
 // cycleOrder returns the vertices of the closed cycle formed by the active
 // edges, in order, or null if they do not form one.
 function cycleOrder() {
-  const edges = cy.edges(".active");
+  const edges = cy.edges(".active").filter((e) => !e.source().same(e.target())); // loops do not count
   if (edges.length < 3) return null;
   const next = new Map();
   for (const e of edges) {
     const a = e.source(), b = e.target();
-    if (a.same(b)) return null;
     for (const [x, y] of [[a, b], [b, a]]) {
       if (!next.has(x.id())) next.set(x.id(), []);
       next.get(x.id()).push(y);
@@ -186,6 +187,17 @@ function select(target) {
   } else {
     field("Edge ID", target.id, null, true);
     field("Weight", ele.data("weight"), (weight) => send({ cmd: "set_weight", id: target.id, weight }));
+    if ($("directed").checked) {
+      const ends = document.createElement("p");
+      ends.className = "hint";
+      ends.textContent = `${ele.source().data("vid")} → ${ele.target().data("vid")}`;
+      const reverse = document.createElement("button");
+      reverse.textContent = "⇄ Reverse";
+      reverse.title = "Turn the arrow around";
+      reverse.disabled = running || sketching;
+      reverse.onclick = () => send({ cmd: "reverse_edge", id: target.id });
+      box.append(ends, reverse);
+    }
   }
 }
 
@@ -211,8 +223,12 @@ cy.on("tap", "node", (evt) => {
   const id = evt.target.data("vid");
   if (sketching) return sketchMark("v", id, evt);
   const shift = evt.originalEvent && evt.originalEvent.shiftKey;
-  if (shift && selected && selected.kind === "v" && selected.id !== id && !running) {
+  // Shift+click connects the selected vertex to this one; on the selected
+  // vertex itself it makes a loop (directed graphs only).
+  const loopOK = $("directed").checked;
+  if (shift && selected && selected.kind === "v" && (selected.id !== id || loopOK) && !running) {
     send({ cmd: "add_edge", a: selected.id, b: id });
+    if (selected.id === id) return; // keep it selected
   }
   select({ kind: "v", id });
 });
@@ -345,6 +361,11 @@ const handlers = {
     select({ kind: "v", id: m.vertex.id });
   },
   edge_added(m) { cy.add(edgeElement(m.edge)); },
+  edge_reversed(m) {
+    cy.getElementById(edgeId(m.id)).move({ source: nodeId(m.a), target: nodeId(m.b) });
+    if (selected && selected.kind === "e" && selected.id === m.id) select(selected); // refresh "a → b"
+    showArea();
+  },
   vertex_moved(m) {
     const node = cy.getElementById(nodeId(m.id));
     if (!node.grabbed()) node.position({ x: m.x, y: m.y });

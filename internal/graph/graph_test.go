@@ -246,3 +246,114 @@ func TestSaveIsIndented(t *testing.T) {
 		t.Fatalf("saved file has %d lines; it must be indented", lines)
 	}
 }
+
+func edgeIDs(edges []*Edge) []int {
+	ids := []int{}
+	for _, e := range edges {
+		ids = append(ids, e.ID)
+	}
+	return ids
+}
+
+func TestDirectedGraphsHaveBothWaysAndLoops(t *testing.T) {
+	g := New(false)
+	a, b := g.AddVertex("a", 0, 0), g.AddVertex("b", 0, 0)
+	ab, err := g.AddEdge(a, b, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ba, err := g.AddEdge(b, a, 1)
+	if err != nil {
+		t.Fatalf("b -> a next to a -> b: %v", err)
+	}
+	loop, err := g.AddEdge(a, a, 1)
+	if err != nil {
+		t.Fatalf("loop: %v", err)
+	}
+	if _, err := g.AddEdge(a, b, 1); !errors.Is(err, ErrConnected) {
+		t.Fatalf("a second a -> b: %v", err)
+	}
+	if a.EdgeTo(b) != ab || b.EdgeTo(a) != ba || a.EdgeTo(a) != loop {
+		t.Fatal("EdgeTo must follow the direction")
+	}
+	if got := edgeIDs(a.OutEdges()); !reflect.DeepEqual(got, []int{ab.ID, loop.ID}) {
+		t.Fatalf("a out: %v", got)
+	}
+	if got := edgeIDs(a.InEdges()); !reflect.DeepEqual(got, []int{ba.ID, loop.ID}) {
+		t.Fatalf("a in: %v", got)
+	}
+	if len(a.Edges) != 3 || len(b.Edges) != 2 {
+		t.Fatalf("edge lists: a %d, b %d", len(a.Edges), len(b.Edges))
+	}
+	loop.SetState(Active)
+	g.RemoveEdge(loop)
+	if a.EdgeTo(a) != nil || a.ActiveEdges() != 0 || len(a.Edges) != 2 {
+		t.Fatal("removing the loop left traces")
+	}
+}
+
+func TestUndirectedGraphsStaySimple(t *testing.T) {
+	g := New(true)
+	a, b := g.AddVertex("a", 0, 0), g.AddVertex("b", 0, 0)
+	ab, _ := g.AddEdge(a, b, 1)
+	if _, err := g.AddEdge(b, a, 1); !errors.Is(err, ErrConnected) {
+		t.Fatalf("b-a next to a-b: %v", err)
+	}
+	if _, err := g.AddEdge(a, a, 1); !errors.Is(err, ErrLoop) {
+		t.Fatalf("loop: %v", err)
+	}
+	if b.EdgeTo(a) != ab || len(b.OutEdges()) != 1 || len(a.InEdges()) != 1 {
+		t.Fatal("an undirected edge goes both ways")
+	}
+	if g.ReverseEdge(ab) == nil {
+		t.Fatal("undirected edges have no direction to reverse")
+	}
+}
+
+func TestChangingDirection(t *testing.T) {
+	g := New(true)
+	a, b, c := g.AddVertex("a", 0, 0), g.AddVertex("b", 0, 0), g.AddVertex("c", 0, 0)
+	ab, _ := g.AddEdge(a, b, 1)
+	g.AddEdge(b, c, 1)
+	if err := g.SetBidirectional(false); err != nil {
+		t.Fatal(err)
+	}
+	if b.EdgeTo(a) != nil || a.EdgeTo(b) != ab {
+		t.Fatal("after making it directed, a-b must be a -> b only")
+	}
+	ba, _ := g.AddEdge(b, a, 1)
+	g.AddEdge(c, c, 1)
+	err := g.SetBidirectional(true)
+	if !errors.Is(err, ErrNotSimple) || !strings.Contains(err.Error(), "0 <-> 1") || !strings.Contains(err.Error(), "loop at 2") {
+		t.Fatalf("refusal must list what blocks it: %v", err)
+	}
+	if g.Bidirectional {
+		t.Fatal("a refused change must not happen")
+	}
+	if err := g.ReverseEdge(ab); !errors.Is(err, ErrConnected) {
+		t.Fatalf("reversing into an existing b -> a: %v", err)
+	}
+	g.RemoveEdge(ba)
+	if err := g.ReverseEdge(ab); err != nil || ab.A != b || b.EdgeTo(a) != ab || a.EdgeTo(b) != nil {
+		t.Fatalf("reverse: %v", err)
+	}
+	for _, e := range append([]*Edge{}, c.Edges...) {
+		if e.A == e.B {
+			g.RemoveEdge(e)
+		}
+	}
+	if err := g.SetBidirectional(true); err != nil || a.EdgeTo(b) != ab {
+		t.Fatalf("back to undirected: %v", err)
+	}
+}
+
+func TestLoadingRefusesLoopsInUndirectedFiles(t *testing.T) {
+	f := File{Bidirectional: true, Vertex: []VertexFile{{ID: 0}}, Edge: []EdgeFile{{ID: 0, A: 0, B: 0, Weight: 1}}}
+	if _, err := FromFile(f); !errors.Is(err, ErrLoop) {
+		t.Fatalf("got %v", err)
+	}
+	f.Bidirectional = false
+	if _, err := FromFile(f); err != nil {
+		t.Fatalf("a loop in a directed file: %v", err)
+	}
+}

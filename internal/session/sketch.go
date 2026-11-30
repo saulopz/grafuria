@@ -139,7 +139,8 @@ func CheckHamiltonian(g *graph.Graph) Message {
 	in, out, degree := map[int]int{}, map[int]int{}, map[int]int{}
 	var marked []*graph.Edge
 	for _, e := range g.Edges {
-		if e.State == graph.Active {
+		// A loop never helps to visit a vertex: it is left out.
+		if e.State == graph.Active && e.A != e.B {
 			marked = append(marked, e)
 			degree[e.A.ID]++
 			degree[e.B.ID]++
@@ -166,7 +167,8 @@ func CheckHamiltonian(g *graph.Graph) Message {
 	result := "none"
 	clean := n > 0 && len(outside) == 0 && len(crowded) == 0 && len(direction) == 0 && pieces == 1
 	switch {
-	case clean && n >= 3 && ends == 0 && len(marked) == n:
+	// Two vertices make a cycle only with arrows both ways (A -> B -> A).
+	case clean && (n >= 3 || (n == 2 && !g.Bidirectional)) && ends == 0 && len(marked) == n:
 		result = "cycle"
 	case clean && n >= 2 && ends == 2 && len(marked) == n-1:
 		result = "path"

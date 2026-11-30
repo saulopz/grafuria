@@ -564,6 +564,7 @@ var editCommands = map[string]func(*Session, Message) []Message{
 	"delete_vertex": (*Session).deleteVertex,
 	"delete_edge":   (*Session).deleteEdge,
 	"set_directed":  (*Session).setDirected,
+	"reverse_edge":  (*Session).reverseEdge,
 	"save_graph":    (*Session).saveGraph,
 }
 
@@ -666,10 +667,25 @@ func (s *Session) deleteEdge(cmd Message) []Message {
 	return []Message{{"type": "edge_removed", "id": e.ID}}
 }
 
+// setDirected answers with the graph either way, so a page whose
+// checkbox was refused shows the real state again.
 func (s *Session) setDirected(cmd Message) []Message {
-	s.graph.Bidirectional = !truthy(cmd["directed"])
+	if err := s.graph.SetBidirectional(!truthy(cmd["directed"])); err != nil {
+		return append(errorMessage("Cannot make it undirected: %v.", err), s.graphMessage())
+	}
 	s.snapshot = s.graph.ToFile()
 	return []Message{s.graphMessage()}
+}
+
+func (s *Session) reverseEdge(cmd Message) []Message {
+	e := s.edgeArg(cmd)
+	if e == nil {
+		return errorMessage("Edge not found.")
+	}
+	if err := s.graph.ReverseEdge(e); err != nil {
+		return errorMessage("%v", err)
+	}
+	return []Message{{"type": "edge_reversed", "id": e.ID, "a": e.A.ID, "b": e.B.ID}}
 }
 
 // saveGraph saves into the graphs folder under a plain file name.

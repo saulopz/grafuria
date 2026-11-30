@@ -153,7 +153,13 @@ Press **New graph** to start from scratch.
 
 ![A "house" drawn by hand, with the roof vertex selected](img/drawing.png)
 
-Tick **Directed** for a directed graph (edges get arrows).
+Tick **Directed** for a directed graph (edges get arrows). In a directed graph:
+
+- there can be edges both ways between two vertices, A → B and B → A: both are drawn curved;
+- there can be a **loop**, an edge from a vertex to itself: select the vertex and **Shift+click** it;
+- when an edge is selected, the **⇄ Reverse** button turns its arrow around.
+
+Making an undirected graph directed always works: each edge becomes an arrow, in the direction it was created (use **Reverse** to fix the ones that end up backwards). The other way is only accepted if there are no edges both ways and no loops; otherwise Grafuria says which ones are in the way.
 
 To **save**, type a name in the field next to **Save** (for example `house`) and press **Save**. The file goes to the `graphs/` folder, as `house.json`.
 
@@ -225,8 +231,8 @@ The `#` at the beginning of the message is the log symbol (section 3).
 while not app:is_stopped() do
     local next_vertex, next_edge = nil, nil
 
-    for i = 1, current:get_edge_size() do
-        local edge = current:get_edge(i)
+    for i = 1, current:get_out_edge_size() do
+        local edge = current:get_out_edge(i)
         local neighbour = current:get_adjacent(edge)
         if neighbour:get_state() == State.NONE then
             neighbour:set_state(State.TESTING) -- show the candidate
@@ -248,8 +254,9 @@ while not app:is_stopped() do
 end
 ```
 
-Two calls deserve attention:
+Three calls deserve attention:
 
+- **`get_out_edge`** gives the edges **leaving** the vertex. In an undirected graph, that is all of them; in a directed one, only those that follow the arrow. So the walk works on both kinds. (`get_edge` gives all of them, ignoring direction.)
 - **`app:step()`** makes the pause that lets you **see** the algorithm work. The lower the speed, the longer the pause.
 - **`app:is_stopped()`** becomes true when someone presses **Stop**. If the loop does not ask, Grafuria interrupts the algorithm by force, in the middle of whatever it is doing. By asking, your algorithm can end properly: log how far it got, for example.
 
@@ -369,6 +376,7 @@ After trying, compare with `algorithms/hamilton-brute/main.lua`.
 | `get_vertex_size()` | number of vertices |
 | `get_vertex(position)` | vertex by position, from 1 to n |
 | `get_vertex_by_id(id)` | vertex by its id in the file |
+| `is_directed()` | true if the graph is directed |
 
 ### Vertex
 
@@ -378,10 +386,12 @@ After trying, compare with `algorithms/hamilton-brute/main.lua`.
 | `get_x()`, `get_y()` | position |
 | `get_state()`, `set_state(state)` | reads or changes the state (the colour) |
 | `get_edge_size()` | number of edges |
-| `get_edge(position)` | edge by position, from 1 to n |
+| `get_edge(position)` | edge by position, from 1 to n (all of them, ignoring direction) |
+| `get_out_edge_size()`, `get_out_edge(position)` | only those **leaving** (all of them, if undirected) |
+| `get_in_edge_size()`, `get_in_edge(position)` | only those **arriving** (all of them, if undirected) |
 | `get_adjacent(edge)` | the vertex on the other side of the edge |
-| `get_edge_to(vertex)` | the edge to another vertex (or nothing) |
-| `is_connected(vertex)` | true if they are neighbours |
+| `get_edge_to(vertex)` | the edge **from this** vertex to the other (directed: follows the arrow), or nothing |
+| `is_connected(vertex)` | true if there is an edge between them, either way |
 | `get_active_edge_size()` | how many edges are `ACTIVE` |
 | `set_var(name, value)`, `get_var(name)` | your own notes on the vertex (cleared on every run) |
 
@@ -390,7 +400,7 @@ After trying, compare with `algorithms/hamilton-brute/main.lua`.
 | Method | What it does |
 |---|---|
 | `get_id()` | id |
-| `get_a()`, `get_b()` | the two vertices |
+| `get_a()`, `get_b()` | the two vertices (directed: the arrow goes from `a` to `b`) |
 | `get_adjacent(vertex)` | the vertex on the other side |
 | `get_state()`, `set_state(state)` | reads or changes the state |
 | `get_weight()`, `set_weight(weight)` | reads or changes the weight |

@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"math/rand"
 	"os"
+	"strings"
 )
 
 // State of a vertex or edge during an execution. Scripts see these values.
@@ -53,14 +54,18 @@ type Vertex struct {
 	// Vars holds free values that scripts attach to the vertex.
 	Vars map[string]any
 
-	neighbor    map[int]*Edge // edge to each adjacent vertex, by vertex id
+	// out and in index the edges by the vertex at the other end: out[w]
+	// is the edge v -> w, in[w] the edge w -> v. In an undirected graph
+	// every edge is in both, from both ends.
+	out, in     map[int]*Edge
 	activeEdges int
 	graph       *Graph
 }
 
 // Edge connects vertices A and B. It is stored in the edge lists of both
-// ends, so scripts can traverse it from either one. In a directed graph
-// (Bidirectional false) the direction A -> B is only drawn.
+// ends. In a directed graph (Bidirectional false) it goes from A to B:
+// A -> B and B -> A may both exist, and A -> A is a loop. Undirected
+// graphs have at most one edge between two vertices, and no loops.
 type Edge struct {
 	ID     int
 	A, B   *Vertex
@@ -87,8 +92,9 @@ type Graph struct {
 // Errors returned when editing.
 var (
 	ErrDuplicateID = errors.New("duplicated id")
-	ErrLoop        = errors.New("loops (edges from a vertex to itself) are not supported")
+	ErrLoop        = errors.New("loops (edges from a vertex to itself) are only for directed graphs")
 	ErrConnected   = errors.New("vertices are already connected")
+	ErrNotSimple   = errors.New("an undirected graph cannot have loops or edges both ways")
 	ErrNotFound    = errors.New("element not found")
 )
 
@@ -122,9 +128,10 @@ func (g *Graph) AddVertexWithID(id int, name string, x, y float64) (*Vertex, err
 	}
 	v := &Vertex{
 		ID: id, Name: name, X: x, Y: y,
-		Vars:     map[string]any{},
-		neighbor: map[int]*Edge{},
-		graph:    g,
+		Vars:  map[string]any{},
+		out:   map[int]*Edge{},
+		in:    map[int]*Edge{},
+		graph: g,
 	}
 	g.Vertices = append(g.Vertices, v)
 	g.vertexByID[id] = v
@@ -164,9 +171,9 @@ func (g *Graph) AddEdge(a, b *Vertex, weight float64) (*Edge, error) {
 // AddEdgeWithID connects a and b with a given id (used when loading files).
 func (g *Graph) AddEdgeWithID(id int, a, b *Vertex, weight float64) (*Edge, error) {
 	switch {
-	case a == b:
+	case a == b && g.Bidirectional:
 		return nil, ErrLoop
-	case a.IsConnected(b):
+	case a.out[b.ID] != nil: // undirected: either way; directed: a -> b
 		return nil, fmt.Errorf("vertices %d and %d: %w", a.ID, b.ID, ErrConnected)
 	}
 	if _, taken := g.edgeByID[id]; taken {
@@ -176,9 +183,10 @@ func (g *Graph) AddEdgeWithID(id int, a, b *Vertex, weight float64) (*Edge, erro
 	g.Edges = append(g.Edges, e)
 	g.edgeByID[id] = e
 	a.Edges = append(a.Edges, e)
-	b.Edges = append(b.Edges, e)
-	a.neighbor[b.ID] = e
-	b.neighbor[a.ID] = e
+	if b != a {
+		b.Edges = append(b.Edges, e)
+	}
+	g.link(e)
 	if id >= g.nextEdge {
 		g.nextEdge = id + 1
 	}
@@ -193,10 +201,76 @@ func (g *Graph) RemoveEdge(e *Edge) {
 	}
 	e.A.Edges = without(e.A.Edges, e)
 	e.B.Edges = without(e.B.Edges, e)
-	delete(e.A.neighbor, e.B.ID)
-	delete(e.B.neighbor, e.A.ID)
+	g.unlink(e)
 	g.Edges = without(g.Edges, e)
 	delete(g.edgeByID, e.ID)
+}
+
+// link and unlink keep the out/in indexes of the ends of e.
+func (g *Graph) link(e *Edge) {
+	e.A.out[e.B.ID], e.B.in[e.A.ID] = e, e
+	if g.Bidirectional {
+		e.B.out[e.A.ID], e.A.in[e.B.ID] = e, e
+	}
+}
+
+func (g *Graph) unlink(e *Edge) {
+	delete(e.A.out, e.B.ID)
+	delete(e.B.in, e.A.ID)
+	if g.Bidirectional {
+		delete(e.B.out, e.A.ID)
+		delete(e.A.in, e.B.ID)
+	}
+}
+
+// SetBidirectional makes the graph undirected (true) or directed (false).
+// Undirected to directed always works: each edge keeps its A -> B. The
+// other way is refused while there are loops or edges both ways, listed
+// in the error, since merging them would lose edges without notice.
+func (g *Graph) SetBidirectional(bidirectional bool) error {
+	if bidirectional == g.Bidirectional {
+		return nil
+	}
+	if bidirectional {
+		var problems []string
+		for _, e := range g.Edges {
+			switch back := e.B.out[e.A.ID]; {
+			case e.A == e.B:
+				problems = append(problems, fmt.Sprintf("loop at %d", e.A.ID))
+			case back != nil && e.A.ID < e.B.ID:
+				problems = append(problems, fmt.Sprintf("%d <-> %d", e.A.ID, e.B.ID))
+			}
+		}
+		if len(problems) > 0 {
+			return fmt.Errorf("%w: %s", ErrNotSimple, strings.Join(problems, ", "))
+		}
+	}
+	for _, e := range g.Edges {
+		g.unlink(e)
+	}
+	g.Bidirectional = bidirectional
+	for _, e := range g.Edges {
+		g.link(e)
+	}
+	return nil
+}
+
+// ReverseEdge turns A -> B into B -> A (directed graphs only). It fails if
+// B -> A already exists.
+func (g *Graph) ReverseEdge(e *Edge) error {
+	if g.Bidirectional {
+		return errors.New("only edges of directed graphs have a direction")
+	}
+	if e.A == e.B {
+		return nil
+	}
+	if e.B.out[e.A.ID] != nil {
+		return fmt.Errorf("vertices %d and %d: %w", e.B.ID, e.A.ID, ErrConnected)
+	}
+	g.unlink(e)
+	e.A, e.B = e.B, e.A
+	g.link(e)
+	return nil
 }
 
 // EdgeByID returns the edge with this id, or nil.
@@ -256,13 +330,48 @@ func (v *Vertex) Adjacent(e *Edge) *Vertex {
 	return e.Other(v)
 }
 
-// EdgeTo returns the edge connecting v to other, or nil.
-func (v *Vertex) EdgeTo(other *Vertex) *Edge { return v.neighbor[other.ID] }
+// EdgeTo returns the edge from v to other (in an undirected graph, the
+// edge between them), or nil.
+func (v *Vertex) EdgeTo(other *Vertex) *Edge {
+	if other == nil {
+		return nil
+	}
+	return v.out[other.ID]
+}
 
-// IsConnected tells whether v and other are neighbours.
+// IsConnected tells whether there is an edge between v and other, in
+// either direction.
 func (v *Vertex) IsConnected(other *Vertex) bool {
-	_, ok := v.neighbor[other.ID]
-	return ok
+	return other != nil && (v.out[other.ID] != nil || v.in[other.ID] != nil)
+}
+
+// OutEdges returns the edges leaving v, in the order of v.Edges. In an
+// undirected graph that is every edge of v.
+func (v *Vertex) OutEdges() []*Edge {
+	if v.graph.Bidirectional {
+		return v.Edges
+	}
+	var out []*Edge
+	for _, e := range v.Edges {
+		if e.A == v {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// InEdges returns the edges arriving at v (every edge, if undirected).
+func (v *Vertex) InEdges() []*Edge {
+	if v.graph.Bidirectional {
+		return v.Edges
+	}
+	var in []*Edge
+	for _, e := range v.Edges {
+		if e.B == v {
+			in = append(in, e)
+		}
+	}
+	return in
 }
 
 // ActiveEdges returns how many connected edges are Active.
