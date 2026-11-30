@@ -53,6 +53,7 @@ type Session struct {
 	// modified is true when the graph changed since it was opened or
 	// saved: a run on it cannot be repeated from the file.
 	modified bool
+	history  editHistory  // undo and redo of edits; see history.go
 	steps    atomic.Int64 // app:step() calls in the current run
 
 	speed   atomic.Int32
@@ -130,7 +131,7 @@ func (s *Session) Greeting() []Message {
 	defer s.mu.Unlock()
 	messages := []Message{s.files()}
 	if s.graph != nil {
-		messages = append(messages, s.graphMessage())
+		messages = append(messages, s.graphMessage(), statesMessage(s.graph))
 	}
 	if s.algoDir != "" {
 		messages = append(messages, s.algorithmMessage())
@@ -153,7 +154,8 @@ func (s *Session) running() bool {
 func (s *Session) status() Message {
 	return Message{"type": "status", "running": s.running(), "paused": s.paused.Load(),
 		"speed": int(s.speed.Load()), "sketch": s.sketch.on,
-		"undo": len(s.sketch.undo), "redo": len(s.sketch.redo)}
+		"undo": len(s.sketch.undo), "redo": len(s.sketch.redo),
+		"edit_undo": len(s.history.undo), "edit_redo": len(s.history.redo)}
 }
 
 func errorMessage(format string, args ...any) []Message {
@@ -343,6 +345,10 @@ func (s *Session) Handle(cmd Message) []Message {
 			s.graph.ResetStates()
 		}
 		return []Message{s.status()}
+	case "undo_edit":
+		return s.undoEdit()
+	case "redo_edit":
+		return s.redoEdit()
 	case "sketch":
 		return s.setSketch(truthy(cmd["on"]))
 	case "mark":
@@ -381,12 +387,17 @@ func (s *Session) Handle(cmd Message) []Message {
 		if s.graph == nil {
 			return errorMessage("No graph: choose one or create a new graph.")
 		}
+		before := s.picture()
 		messages := edit(s, cmd)
 		s.snapshot = s.graph.ToFile()
 		if name != "save_graph" {
-			s.modified = true
+			if len(messages) > 0 && messages[0]["type"] == "error" {
+				return messages // nothing changed
+			}
+			s.remember(before)
+			s.updateModified()
 		}
-		return messages
+		return append(messages, s.status())
 	}
 	return errorMessage("Unknown command: %v", cmd["cmd"])
 }
@@ -395,8 +406,9 @@ func (s *Session) setGraph(g *graph.Graph, name string) {
 	s.endSketch()
 	g.Listener = s.onChange
 	s.graph, s.graphName = g, name
-	s.modified = name == "" // a new graph has no file yet
 	s.snapshot = g.ToFile()
+	s.history = editHistory{saved: s.snapshot, hasFile: name != ""} // a new graph has no file yet
+	s.updateModified()
 	s.TakeUpdates() // discard changes of the previous graph
 }
 
@@ -726,6 +738,7 @@ func (s *Session) saveGraph(cmd Message) []Message {
 		return errorMessage("Could not save: %v", err)
 	}
 	s.graphName = name
+	s.history.saved, s.history.hasFile = s.snapshot, true
 	s.modified = false
 	return []Message{s.files(), {"type": "saved", "name": name}}
 }

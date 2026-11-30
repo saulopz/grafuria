@@ -156,6 +156,7 @@ Aperte **New graph** para começar do zero.
 | ligar dois vértices | **clique** no primeiro, depois **Shift+clique** no segundo |
 | mover | **arraste** o vértice |
 | apagar | selecione e aperte **Delete** |
+| desfazer / refazer | **Ctrl+Z** / **Ctrl+Y**, ou os botões **Undo** e **Redo** (as cores de uma execução voltam junto) |
 | dar nome a um vértice | selecione e escreva em **Selection → Name** |
 | mudar o peso de uma aresta | clique na aresta e escreva em **Selection → Weight** |
 

@@ -156,6 +156,7 @@ Press **New graph** to start from scratch.
 | connect two vertices | **click** the first, then **Shift+click** the second |
 | move | **drag** the vertex |
 | delete | select it and press **Delete** |
+| undo / redo | **Ctrl+Z** / **Ctrl+Y**, or the **Undo** and **Redo** buttons (a run's colours come back too) |
 | name a vertex | select it and type in **Selection → Name** |
 | change an edge weight | click the edge and type in **Selection → Weight** |
 

@@ -70,14 +70,15 @@ function edgeElement(e) {
            classes: edgeClasses() };
 }
 
-function showGraph(graph) {
+// keepView: the same graph changed (undo, redo): no zoom to fit.
+function showGraph(graph, keepView) {
   select(null);
   cy.elements().remove();
   showArea();
   if (!graph) return;
   $("directed").checked = !graph.bidirectional;
   cy.add(graph.vertex.map(nodeElement).concat(graph.edge.map(edgeElement)));
-  if (graph.vertex.length) cy.fit(undefined, 30);
+  if (graph.vertex.length && !keepView) cy.fit(undefined, 30);
 }
 
 function applyStates(kind, states) {
@@ -247,11 +248,15 @@ cy.on("dragfree", "node", (evt) => {
 document.addEventListener("keydown", (evt) => {
   const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
   if (typing) return;
-  if (sketching && (evt.ctrlKey || evt.metaKey)) {
+  // Ctrl+Z / Ctrl+Y: in Sketch they undo marks, otherwise edits.
+  if ((evt.ctrlKey || evt.metaKey) && !running) {
     const key = evt.key.toLowerCase();
-    if (key === "z" && !evt.shiftKey) { evt.preventDefault(); send({ cmd: "undo" }); }
-    if (key === "y" || (key === "z" && evt.shiftKey)) { evt.preventDefault(); send({ cmd: "redo" }); }
-    return;
+    const undo = key === "z" && !evt.shiftKey, redo = key === "y" || (key === "z" && evt.shiftKey);
+    if (undo || redo) {
+      evt.preventDefault();
+      send({ cmd: (undo ? "undo" : "redo") + (sketching ? "" : "_edit") });
+      return;
+    }
   }
   if (!selected || running || sketching) return;
   if (evt.key === "Delete" || evt.key === "Backspace") {
@@ -391,7 +396,8 @@ const handlers = {
   graph(m) {
     $("graph-select").value = m.name;
     $("save-name").value = m.name;
-    showGraph(m.graph);
+    showGraph(m.graph, m.keep_view);
+    if (m.keep_view) return; // undo or redo: the run's colours and summary stay
     hideSummary();
     setCanvasMode("");
     finishedState = "";
@@ -442,6 +448,8 @@ const handlers = {
     $("stop").disabled = !m.running;
     setRunning(m.running);
     setSketching(!!m.sketch);
+    $("undo-edit").disabled = m.running || m.sketch || !m.edit_undo;
+    $("redo-edit").disabled = m.running || m.sketch || !m.edit_redo;
     $("sketch").disabled = m.running;
     $("check").disabled = m.running;
     if (m.sketch) {
@@ -585,6 +593,8 @@ $("params-reset").onclick = () => send({ cmd: "reset_params" });
 $("params-save").onclick = () => send({ cmd: "save_params" });
 $("pause").onclick = () => send({ cmd: "pause" });
 $("stop").onclick = () => send({ cmd: "stop" });
+$("undo-edit").onclick = () => send({ cmd: "undo_edit" });
+$("redo-edit").onclick = () => send({ cmd: "redo_edit" });
 $("sketch").onclick = () => send({ cmd: "sketch", on: !sketching });
 $("check").onclick = () => send({ cmd: "check" });
 $("clear").onclick = () => {

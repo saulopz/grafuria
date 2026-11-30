@@ -125,7 +125,10 @@ func TestNoCommandForAModifiedGraph(t *testing.T) {
 	if done := runToEnd(t, s); done["command"] == "" {
 		t.Fatal("an unchanged graph must give a command")
 	}
-	s.Handle(Message{"cmd": "move_vertex", "id": 0.0, "x": 1.0, "y": 1.0})
+	first := float64(s.graph.Vertices[0].ID)
+	if m := s.Handle(Message{"cmd": "move_vertex", "id": first, "x": 1.0, "y": 1.0}); m[0]["type"] == "error" {
+		t.Fatal(m[0])
+	}
 	if done := runToEnd(t, s); done["command"] != "" {
 		t.Fatalf("a modified graph must not: %q", done["command"])
 	}

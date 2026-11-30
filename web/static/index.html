@@ -38,6 +38,10 @@
         <button id="new-graph">New graph</button>
         <label class="check"><input id="directed" type="checkbox"> Directed</label>
       </div>
+      <div class="row">
+        <button id="undo-edit" disabled title="Undo the last change to the graph (Ctrl+Z)">&#8630; Undo</button>
+        <button id="redo-edit" disabled title="Redo (Ctrl+Y)">&#8631; Redo</button>
+      </div>
 
       <h2>Run</h2>
       <label class="field">Algorithm
@@ -87,6 +91,7 @@
           <li><b>Click</b> a vertex, then <b>Shift+click</b> another: connect (directed: Shift+click the same vertex makes a loop)</li>
           <li><b>Drag</b> a vertex: move</li>
           <li><b>Delete</b>: remove the selected vertex or edge</li>
+          <li><b>Ctrl+Z</b> / <b>Ctrl+Y</b>: undo / redo</li>
           <li><b>Wheel</b>: zoom · drag the background: pan</li>
           <li><b>Sketch</b> on: click marks, Shift+click crosses out, Ctrl+Z / Ctrl+Y undo / redo</li>
         </ul>
