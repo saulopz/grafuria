@@ -312,6 +312,44 @@ function setSketching(value) {
   if (value) select(null);
 }
 
+// ---- end of a run: summary ----
+// Steps (app:step calls) measure the work done, whatever the machine or the
+// speed; the time measured here includes drawing and pauses, so it is only
+// a hint. The black edges are checked, and the headless command repeats
+// the run exactly (same preparation, same seed).
+let lastCommand = "";
+
+function showSummary(m) {
+  const facts = $("summary-facts");
+  facts.innerHTML = "";
+  const add = (label, value) => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = label;
+    dd.textContent = value;
+    facts.append(dt, dd);
+  };
+  add("Steps", Number(m.steps).toLocaleString());
+  if (m.time != null) add("Time", `${Number(m.time).toFixed(4)} s (in the interface; measure with headless)`);
+  add("Black edges", describeCheck(m.check)[0].replace(/^[✓✗] /, ""));
+  add("Seed", String(m.seed));
+  lastCommand = m.command || "";
+  $("copy-command").hidden = !lastCommand;
+  $("summary-note").textContent = lastCommand ? ""
+    : "The graph has unsaved changes: save it to get a command that repeats this run.";
+  $("summary").hidden = false;
+}
+
+function hideSummary() { $("summary").hidden = true; }
+
+$("copy-command").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(lastCommand);
+    setStatus("Command copied: paste it in a terminal, in the Grafuria folder.");
+  } catch (e) {
+    window.prompt("Copy the command:", lastCommand); // clipboard not available
+  }
+};
+
 // describeCheck turns the server's answer into one line for the status.
 function describeCheck(m) {
   if (m.result === "cycle") return [`✓ Hamiltonian cycle (${m.marked} edges)`, "solved"];
@@ -351,6 +389,7 @@ const handlers = {
     $("graph-select").value = m.name;
     $("save-name").value = m.name;
     showGraph(m.graph);
+    hideSummary();
     setCanvasMode("");
     finishedState = "";
   },
@@ -415,8 +454,8 @@ const handlers = {
   finished(m) {
     finishedState = m.solved ? "solved" : "failed";
     setCanvasMode(finishedState);
-    const time = m.time == null ? "" : ` in ${Number(m.time).toFixed(4)} s`;
-    setStatus(m.solved ? `✓ Solved${time}` : `✗ Not solved${time}`, finishedState);
+    setStatus(m.stopped ? "■ Stopped" : m.solved ? "✓ Solved" : "✗ Not solved", finishedState);
+    showSummary(m);
   },
   check(m) {
     const [text, cls] = describeCheck(m);
@@ -532,6 +571,7 @@ $("save").onclick = () => {
 };
 $("play").onclick = () => {
   if (!running) { // new run
+    hideSummary();
     $("log").innerHTML = "";
     finishedState = "";
     resetStates();
@@ -545,6 +585,7 @@ $("stop").onclick = () => send({ cmd: "stop" });
 $("sketch").onclick = () => send({ cmd: "sketch", on: !sketching });
 $("check").onclick = () => send({ cmd: "check" });
 $("clear").onclick = () => {
+  hideSummary();
   finishedState = "";
   $("log").innerHTML = "";
   resetStates();

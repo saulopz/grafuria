@@ -87,6 +87,8 @@ A graph and an algorithm can be chosen in the address, which is handy for classe
 
 The side panel opens and saves graphs (into `graphs/`), chooses the algorithm, and controls the run: **Play**, **Pause**, **Stop**, **Clear** and **Speed**. Editing is locked while an algorithm runs. **Sketch** marks vertices and edges by hand to try ideas; **Check** tells whether the black edges form a Hamiltonian cycle or path, and if not, why.
 
+At the end of a run, a summary shows the steps taken (`app:step()` calls: unlike time, they do not depend on the machine or the speed), the time (only a hint in the interface), the check of the black edges, the seed, and a button that copies the headless command repeating that exact run. Interface runs are prepared like headless runs (edges in file order, shuffled with the run's seed), so the command reproduces the same drawing.
+
 ### Headless mode (experiments)
 
 Runs an algorithm many times without interface and prints one tab-separated line per run:
@@ -242,7 +244,7 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 ## Limitations and Future Work
 
 * Nemertea is defined for undirected graphs: in a directed graph it ignores the arrows (and says so in the log). Directed graphs are future work, as the paper notes.
-* Not yet in the web interface (it existed in the Tkinter interface of `v2.0-python`): the execution history file. (The old debug mode is now **Sketch**.)
+* From the Tkinter interface of `v2.0-python`: the debug mode is now **Sketch**, and the execution history file gave way to the end-of-run summary (interface times are not measurements; headless mode is for that).
 
 ---
 

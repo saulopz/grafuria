@@ -50,6 +50,10 @@ type Session struct {
 	// the next runs until reset or saved to the algorithm's params.json.
 	paramOverrides map[string]any
 	sketch         sketchState // marking by hand; see sketch.go
+	// modified is true when the graph changed since it was opened or
+	// saved: a run on it cannot be repeated from the file.
+	modified bool
+	steps    atomic.Int64 // app:step() calls in the current run
 
 	speed   atomic.Int32
 	paused  atomic.Bool
@@ -379,6 +383,9 @@ func (s *Session) Handle(cmd Message) []Message {
 		}
 		messages := edit(s, cmd)
 		s.snapshot = s.graph.ToFile()
+		if name != "save_graph" {
+			s.modified = true
+		}
 		return messages
 	}
 	return errorMessage("Unknown command: %v", cmd["cmd"])
@@ -388,6 +395,7 @@ func (s *Session) setGraph(g *graph.Graph, name string) {
 	s.endSketch()
 	g.Listener = s.onChange
 	s.graph, s.graphName = g, name
+	s.modified = name == "" // a new graph has no file yet
 	s.snapshot = g.ToFile()
 	s.TakeUpdates() // discard changes of the previous graph
 }
@@ -402,7 +410,6 @@ func (s *Session) loadGraph(name string) []Message {
 		return errorMessage("Could not open %s: %v", name, err)
 	}
 	s.stopAndWait()
-	g.ShuffleEdges(rand.New(rand.NewSource(time.Now().UnixNano()))) // varies the traversal order
 	s.setGraph(g, name)
 	return []Message{s.graphMessage(), s.status()}
 }
@@ -461,12 +468,24 @@ func (s *Session) play() []Message {
 	s.paused.Store(false)
 	s.stopped.Store(false)
 	s.vars = params
+	s.steps.Store(0)
+
+	// The same preparation as one headless run with this seed (edges in
+	// file order, then shuffled), so the run can be repeated there.
+	// At most 9 digits: exact in JavaScript, and easy to read and type.
+	seed := time.Now().UnixNano() % 1_000_000_000
+	s.graph.ResetEdgeOrder()
+	s.graph.ShuffleEdges(rand.New(rand.NewSource(seed)))
+	command := ""
+	if !s.modified {
+		command = headlessCommand(filepath.Join(s.GraphsDir, s.graphName),
+			filepath.Join(s.AlgorithmsDir, s.algoName), seed, params)
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	s.cancel, s.done = cancel, done
 	g, path := s.graph, s.algoDir
-	seed := time.Now().UnixNano()
 	go func() {
 		defer close(done)
 		err := algorithm.Run(ctx, path, g, s, seed)
@@ -480,7 +499,11 @@ func (s *Session) play() []Message {
 		if t := s.executionTime.Load(); t != nil {
 			seconds = *t
 		}
-		s.post(Message{"type": "finished", "solved": s.solved.Load(), "time": seconds})
+		// The algorithm has ended, and editing is refused until done is
+		// closed: the graph can be read here.
+		s.post(Message{"type": "finished", "solved": s.solved.Load(), "time": seconds,
+			"steps": s.steps.Load(), "seed": seed, "check": CheckHamiltonian(g),
+			"command": command, "stopped": errors.Is(err, algorithm.ErrStopped)})
 		// The goroutine is still alive here: report it as finished explicitly.
 		s.post(Message{"type": "status", "running": false, "paused": false, "speed": int(s.speed.Load())})
 	}()
@@ -521,6 +544,7 @@ func (s *Session) Log(text string) {
 }
 
 func (s *Session) Step() {
+	s.steps.Add(1)
 	// Sleep in short slices, so Pause, Stop and a change of speed take
 	// effect at once even at the slowest speed.
 	start := time.Now()
@@ -702,6 +726,7 @@ func (s *Session) saveGraph(cmd Message) []Message {
 		return errorMessage("Could not save: %v", err)
 	}
 	s.graphName = name
+	s.modified = false
 	return []Message{s.files(), {"type": "saved", "name": name}}
 }
 
@@ -733,4 +758,47 @@ func number(v any) (float64, bool) {
 func truthy(v any) bool {
 	b, _ := v.(bool)
 	return b
+}
+
+// headlessCommand is the command line that repeats a run in headless
+// mode (from the Grafuria folder). Parameters are written explicitly, in
+// name order, so the command does not depend on params.json later.
+func headlessCommand(graphPath, algorithmDir string, seed int64, params map[string]any) string {
+	args := []string{"grafuria", "--headless", "graph=" + filepath.ToSlash(graphPath),
+		"algorithm=" + filepath.ToSlash(algorithmDir), "runs=1", fmt.Sprintf("seed=%d", seed)}
+	names := make([]string, 0, len(params))
+	for name := range params {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		var value string
+		switch v := params[name].(type) {
+		case float64:
+			value = strconv.FormatFloat(v, 'f', -1, 64)
+		default:
+			value = fmt.Sprint(v)
+		}
+		args = append(args, name+"="+value)
+	}
+	for i, arg := range args {
+		args[i] = shellQuote(arg)
+	}
+	return strings.Join(args, " ")
+}
+
+// shellQuote leaves plain words alone and wraps anything else in single
+// quotes (POSIX shells).
+func shellQuote(s string) string {
+	plain := s != ""
+	for _, r := range s {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-_./=:+,", r)) {
+			plain = false
+			break
+		}
+	}
+	if plain {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
 }

@@ -312,8 +312,22 @@ func (g *Graph) ResetStates() {
 	}
 }
 
+// ResetEdgeOrder puts each vertex's edges back in the order of g.Edges,
+// which is the order of the file, as right after loading it.
+func (g *Graph) ResetEdgeOrder() {
+	for _, v := range g.Vertices {
+		v.Edges = v.Edges[:0]
+	}
+	for _, e := range g.Edges {
+		e.A.Edges = append(e.A.Edges, e)
+		if e.B != e.A {
+			e.B.Edges = append(e.B.Edges, e)
+		}
+	}
+}
+
 // ShuffleEdges shuffles the edge order of every vertex, which changes the
-// traversal order seen by scripts.
+// traversal order seen by algorithms.
 func (g *Graph) ShuffleEdges(rng *rand.Rand) {
 	for _, v := range g.Vertices {
 		rng.Shuffle(len(v.Edges), func(i, j int) { v.Edges[i], v.Edges[j] = v.Edges[j], v.Edges[i] })

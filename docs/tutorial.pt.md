@@ -94,7 +94,13 @@ Funciona com qualquer algoritmo que marque o seu ciclo como `ACTIVE`. Só faz se
 
 ### O resultado
 
-Quando o algoritmo termina, o quadro de status mostra **✓ Solved** (resolvido) ou **✗ Not solved** (não resolvido).
+Quando o algoritmo termina, o quadro de status mostra **✓ Solved** (resolvido) ou **✗ Not solved** (não resolvido). Logo abaixo aparece um resumo:
+
+- **Steps**: quantos passos (`app:step()`) o algoritmo deu. Diferente do tempo, não depende do computador nem da velocidade: serve para comparar execuções.
+- **Time**: o tempo que o algoritmo informou. Na interface ele inclui desenho e pausas, então é só uma referência: para medir, use o modo headless.
+- **Black edges**: a conferência das arestas pretas, como o **Check** faz. Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo.
+- **Seed**: a semente do sorteio desta execução.
+- **Copy headless command**: copia o comando que repete **exatamente** esta execução no terminal (na pasta do Grafuria). Serve, por exemplo, para guardar e estudar um caso em que o algoritmo falhou. Se o grafo tiver mudanças não salvas, salve-o antes, para o comando valer.
 
 ![O dodecaedro resolvido: o ciclo hamiltoniano em preto](img/solved.png)
 

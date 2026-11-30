@@ -94,7 +94,13 @@ It works with any algorithm that marks its cycle as `ACTIVE`. It only makes sens
 
 ### The result
 
-When the algorithm ends, the status box shows **✓ Solved** or **✗ Not solved**.
+When the algorithm ends, the status box shows **✓ Solved** or **✗ Not solved**. Below it, a summary:
+
+- **Steps**: how many steps (`app:step()`) the algorithm took. Unlike time, it does not depend on the computer or the speed: use it to compare runs.
+- **Time**: the time the algorithm reported. In the interface it includes drawing and pauses, so it is only a hint: to measure, use headless mode.
+- **Black edges**: a check of the black edges, as **Check** does. If the algorithm says it solved the problem and the check disagrees, there is a bug in the algorithm.
+- **Seed**: the random seed of this run.
+- **Copy headless command**: copies the command that repeats **exactly** this run in a terminal (in the Grafuria folder). Useful, for example, to keep and study a case where the algorithm failed. If the graph has unsaved changes, save it first so the command holds.
 
 ![The dodecahedron solved: the Hamiltonian cycle in black](img/solved.png)
 

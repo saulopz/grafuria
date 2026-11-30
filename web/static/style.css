@@ -33,6 +33,12 @@ html, body { margin: 0; height: 100%; }
                     linear-gradient(90deg, rgba(29, 29, 31, .07) 1px, transparent 1px);
   background-size: 20px 20px;
 }
+#summary { font-size: 12px; margin-top: 6px; }
+#summary dl { margin: 0 0 6px; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; }
+#summary dt { color: var(--muted); }
+#summary dd { margin: 0; overflow-wrap: anywhere; }
+#copy-command { width: 100%; }
+#summary-note { margin: 4px 0 0; }
 #sketch[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .sketching #cy { cursor: crosshair; }
 #cy { position: absolute; inset: 0; }
