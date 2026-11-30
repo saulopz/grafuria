@@ -159,10 +159,6 @@ func (s *Session) status() Message {
 		"edit_undo": len(s.history.undo), "edit_redo": len(s.history.redo)}
 }
 
-func errorMessage(format string, args ...any) []Message {
-	return []Message{{"type": "error", "message": fmt.Sprintf(format, args...)}}
-}
-
 func (s *Session) files() Message {
 	return Message{
 		"type":       "files",
@@ -235,11 +231,11 @@ func (s *Session) effectiveParams() (map[string]any, error) {
 
 func (s *Session) setParam(cmd Message) []Message {
 	if s.algoDir == "" {
-		return errorMessage("Choose an algorithm first.")
+		return problem("choose_algorithm")
 	}
 	declared, err := algorithm.ReadParameters(s.algoDir)
 	if err != nil {
-		return errorMessage("Could not read the parameters: %v", err)
+		return problem("params_unreadable", "detail", err)
 	}
 	name := str(cmd["name"])
 	for _, p := range declared {
@@ -248,7 +244,7 @@ func (s *Session) setParam(cmd Message) []Message {
 		}
 		value, err := p.Check(cmd["value"])
 		if err != nil {
-			return errorMessage("%v", err)
+			return paramProblem(err)
 		}
 		if value == p.Value {
 			delete(s.paramOverrides, name) // back to the file value
@@ -257,17 +253,17 @@ func (s *Session) setParam(cmd Message) []Message {
 		}
 		return []Message{s.algorithmMessage()}
 	}
-	return errorMessage("Unknown parameter: %s", name)
+	return problem("unknown_param", "name", name)
 }
 
 // saveParams writes the values in use to the algorithm's params.json file.
 func (s *Session) saveParams() []Message {
 	if s.algoDir == "" {
-		return errorMessage("Choose an algorithm first.")
+		return problem("choose_algorithm")
 	}
 	declared, err := algorithm.ReadParameters(s.algoDir)
 	if err != nil {
-		return errorMessage("Could not read the parameters: %v", err)
+		return problem("params_unreadable", "detail", err)
 	}
 	for i, p := range declared {
 		if v, ok := s.paramOverrides[p.Name]; ok {
@@ -275,7 +271,7 @@ func (s *Session) saveParams() []Message {
 		}
 	}
 	if err := algorithm.WriteParameters(s.algoDir, declared); err != nil {
-		return errorMessage("Could not save the parameters: %v", err)
+		return problem("params_not_saved", "detail", err)
 	}
 	s.paramOverrides = map[string]any{}
 	return []Message{s.algorithmMessage(), {"type": "params_saved", "file": s.algoName + "/" + algorithm.ParamsFile}}
@@ -364,7 +360,7 @@ func (s *Session) Handle(cmd Message) []Message {
 		return s.setParam(cmd)
 	case "reset_params":
 		if s.algoDir == "" {
-			return errorMessage("Choose an algorithm first.")
+			return problem("choose_algorithm")
 		}
 		s.paramOverrides = map[string]any{}
 		return []Message{s.algorithmMessage()}
@@ -380,13 +376,13 @@ func (s *Session) Handle(cmd Message) []Message {
 	}
 	if edit, ok := editCommands[name]; ok {
 		if s.running() {
-			return errorMessage("Stop the algorithm before editing the graph.")
+			return problem("stop_to_edit")
 		}
 		if s.sketch.on {
-			return errorMessage("Leave Sketch to edit the graph.")
+			return problem("leave_sketch_to_edit")
 		}
 		if s.graph == nil {
-			return errorMessage("No graph: choose one or create a new graph.")
+			return problem("no_graph")
 		}
 		before := s.picture()
 		messages := edit(s, cmd)
@@ -400,7 +396,7 @@ func (s *Session) Handle(cmd Message) []Message {
 		}
 		return append(messages, s.status())
 	}
-	return errorMessage("Unknown command: %v", cmd["cmd"])
+	return problem("unknown_command", "cmd", cmd["cmd"])
 }
 
 func (s *Session) setGraph(g *graph.Graph, name string) {
@@ -416,11 +412,11 @@ func (s *Session) setGraph(g *graph.Graph, name string) {
 func (s *Session) loadGraph(name string) []Message {
 	path, ok := safePath(s.GraphsDir, name)
 	if !ok {
-		return errorMessage("Graph not found: %s", name)
+		return problem("graph_not_found", "name", name)
 	}
 	g, err := graph.Load(path)
 	if err != nil {
-		return errorMessage("Could not open %s: %v", name, err)
+		return problem("open_failed", "name", name, "detail", err)
 	}
 	s.stopAndWait()
 	stacked := spreadIfStacked(g)
@@ -431,7 +427,7 @@ func (s *Session) loadGraph(name string) []Message {
 		s.history.saved = graph.File{}
 		s.updateModified()
 		return []Message{s.graphMessage(), s.status(),
-			{"type": "notice", "message": "This graph had no positions: its vertices were arranged in a circle. Use Arrange for another layout, and Save to keep it."}}
+			notice("arranged_in_circle")}
 	}
 	return []Message{s.graphMessage(), s.status()}
 }
@@ -445,7 +441,7 @@ func (s *Session) newGraph(bidirectional bool) []Message {
 func (s *Session) loadAlgorithm(name string) []Message {
 	dir, ok := algorithmDir(s.AlgorithmsDir, name)
 	if !ok {
-		return errorMessage("Algorithm not found: %s", name)
+		return problem("algorithm_not_found", "name", name)
 	}
 	s.algoDir, s.algoName = dir, name
 	s.paramOverrides = map[string]any{}
@@ -478,11 +474,11 @@ func (s *Session) play() []Message {
 		return []Message{s.status()}
 	}
 	if s.graph == nil || s.algoDir == "" {
-		return errorMessage("Choose a graph and an algorithm first.")
+		return problem("choose_graph_and_algorithm")
 	}
 	params, err := s.effectiveParams()
 	if err != nil {
-		return errorMessage("Could not read the parameters: %v", err)
+		return problem("params_unreadable", "detail", err)
 	}
 	s.graph.ResetStates()
 	s.solved.Store(false)
@@ -513,9 +509,9 @@ func (s *Session) play() []Message {
 		err := algorithm.Run(ctx, path, g, s, seed)
 		var luaErr *algorithm.Error
 		if errors.As(err, &luaErr) {
-			s.post(Message{"type": "log", "lines": []Message{{"text": "[Lua error] " + luaErr.Message, "system": true}}})
+			s.post(Message{"type": "log", "lines": []Message{systemLine("lua_error", "detail", luaErr.Message)}})
 		} else if err != nil && !errors.Is(err, algorithm.ErrStopped) {
-			s.post(Message{"type": "log", "lines": []Message{{"text": "[Lua error] " + err.Error(), "system": true}}})
+			s.post(Message{"type": "log", "lines": []Message{systemLine("lua_error", "detail", err)}})
 		}
 		var seconds any // null when the algorithm did not report a time
 		if t := s.executionTime.Load(); t != nil {
@@ -636,7 +632,7 @@ func (s *Session) addVertex(cmd Message) []Message {
 func (s *Session) addEdge(cmd Message) []Message {
 	a, b := s.vertexArg(cmd, "a"), s.vertexArg(cmd, "b")
 	if a == nil || b == nil {
-		return errorMessage("Edge needs two existing vertices.")
+		return problem("edge_needs_vertices")
 	}
 	weight := 1.0
 	if w, ok := number(cmd["weight"]); ok {
@@ -644,7 +640,7 @@ func (s *Session) addEdge(cmd Message) []Message {
 	}
 	e, err := s.graph.AddEdge(a, b, weight)
 	if err != nil {
-		return errorMessage("%v", err)
+		return graphProblem(err, a.ID, b.ID)
 	}
 	return []Message{{"type": "edge_added", "edge": graph.EdgeFile{ID: e.ID, A: a.ID, B: b.ID, Weight: e.Weight}}}
 }
@@ -652,7 +648,7 @@ func (s *Session) addEdge(cmd Message) []Message {
 func (s *Session) moveVertex(cmd Message) []Message {
 	v := s.vertexArg(cmd, "id")
 	if v == nil {
-		return errorMessage("Vertex not found.")
+		return problem("vertex_not_found")
 	}
 	if x, ok := number(cmd["x"]); ok {
 		v.X = x
@@ -666,7 +662,7 @@ func (s *Session) moveVertex(cmd Message) []Message {
 func (s *Session) renameVertex(cmd Message) []Message {
 	v := s.vertexArg(cmd, "id")
 	if v == nil {
-		return errorMessage("Vertex not found.")
+		return problem("vertex_not_found")
 	}
 	v.Name = str(cmd["name"])
 	return []Message{{"type": "vertex_renamed", "id": v.ID, "name": v.Name}}
@@ -682,11 +678,11 @@ func (s *Session) edgeArg(cmd Message) *graph.Edge {
 func (s *Session) setWeight(cmd Message) []Message {
 	e := s.edgeArg(cmd)
 	if e == nil {
-		return errorMessage("Edge not found.")
+		return problem("edge_not_found")
 	}
 	weight, ok := number(cmd["weight"])
 	if !ok {
-		return errorMessage("The weight must be a number.")
+		return problem("weight_number")
 	}
 	e.Weight = weight
 	return []Message{{"type": "edge_weight", "id": e.ID, "weight": e.Weight}}
@@ -695,7 +691,7 @@ func (s *Session) setWeight(cmd Message) []Message {
 func (s *Session) deleteVertex(cmd Message) []Message {
 	v := s.vertexArg(cmd, "id")
 	if v == nil {
-		return errorMessage("Vertex not found.")
+		return problem("vertex_not_found")
 	}
 	edges := []int{}
 	for _, e := range v.Edges {
@@ -708,7 +704,7 @@ func (s *Session) deleteVertex(cmd Message) []Message {
 func (s *Session) deleteEdge(cmd Message) []Message {
 	e := s.edgeArg(cmd)
 	if e == nil {
-		return errorMessage("Edge not found.")
+		return problem("edge_not_found")
 	}
 	s.graph.RemoveEdge(e)
 	return []Message{{"type": "edge_removed", "id": e.ID}}
@@ -718,7 +714,7 @@ func (s *Session) deleteEdge(cmd Message) []Message {
 // checkbox was refused shows the real state again.
 func (s *Session) setDirected(cmd Message) []Message {
 	if err := s.graph.SetBidirectional(!truthy(cmd["directed"])); err != nil {
-		return append(errorMessage("Cannot make it undirected: %v.", err), s.graphMessage())
+		return append(graphProblem(err, 0, 0), s.graphMessage())
 	}
 	s.snapshot = s.graph.ToFile()
 	return []Message{s.graphMessage()}
@@ -727,10 +723,10 @@ func (s *Session) setDirected(cmd Message) []Message {
 func (s *Session) reverseEdge(cmd Message) []Message {
 	e := s.edgeArg(cmd)
 	if e == nil {
-		return errorMessage("Edge not found.")
+		return problem("edge_not_found")
 	}
 	if err := s.graph.ReverseEdge(e); err != nil {
-		return errorMessage("%v", err)
+		return graphProblem(err, e.B.ID, e.A.ID)
 	}
 	return []Message{{"type": "edge_reversed", "id": e.ID, "a": e.A.ID, "b": e.B.ID}}
 }
@@ -748,10 +744,10 @@ func (s *Session) saveGraph(cmd Message) []Message {
 	}
 	stem := strings.TrimSuffix(name, ".json")
 	if stem == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\`) || filepath.Base(name) != name {
-		return errorMessage("Use a plain file name, e.g. my_graph.json.")
+		return problem("plain_name")
 	}
 	if err := s.graph.Save(filepath.Join(s.GraphsDir, name)); err != nil {
-		return errorMessage("Could not save: %v", err)
+		return problem("save_failed", "detail", err)
 	}
 	s.graphName = name
 	s.history.saved, s.history.hasFile = s.snapshot, true

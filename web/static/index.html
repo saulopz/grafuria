@@ -19,94 +19,97 @@
         <polygon id="area-tint" class="area" />
         <polygon id="area-hatched" class="area" />
       </svg>
-      <div id="cy" aria-label="Graph"></div>
+      <div id="cy" aria-label="Graph" data-i18n-aria="aria.graph"></div>
       <div id="banner" hidden></div>
     </section>
 
     <aside id="panel">
-      <h1>Grafuria</h1>
+      <header id="title-row">
+        <h1>Grafuria</h1>
+        <select id="lang-select" data-i18n-title="language.title" data-i18n-aria="language.title"></select>
+      </header>
 
-      <h2>Graph</h2>
-      <label class="field">Open
-        <select id="graph-select"><option value="">choose…</option></select>
+      <h2 data-i18n="graph.title">Graph</h2>
+      <label class="field"><span data-i18n="graph.open">Open</span>
+        <select id="graph-select"><option value="" data-i18n="choose">choose…</option></select>
       </label>
       <div class="row">
-        <input id="save-name" type="text" placeholder="name.json" spellcheck="false" aria-label="File name">
-        <button id="save">Save</button>
+        <input id="save-name" type="text" placeholder="name.json" spellcheck="false" aria-label="File name"
+               data-i18n-placeholder="save.placeholder" data-i18n-aria="save.label">
+        <button id="save" data-i18n="save">Save</button>
       </div>
       <div class="row">
-        <button id="new-graph">New graph</button>
-        <label class="check"><input id="directed" type="checkbox"> Directed</label>
+        <button id="new-graph" data-i18n="new_graph">New graph</button>
+        <label class="check"><input id="directed" type="checkbox"> <span data-i18n="directed">Directed</span></label>
       </div>
       <div class="row">
-        <button id="undo-edit" disabled title="Undo the last change to the graph (Ctrl+Z)">&#8630; Undo</button>
-        <button id="redo-edit" disabled title="Redo (Ctrl+Y)">&#8631; Redo</button>
+        <button id="undo-edit" disabled data-i18n="undo" data-i18n-title="undo.title">&#8630; Undo</button>
+        <button id="redo-edit" disabled data-i18n="redo" data-i18n-title="redo.title">&#8631; Redo</button>
       </div>
       <div class="row">
-        <select id="layout-select" aria-label="Layout" title="How to arrange the vertices">
-          <option value="cose">Springs</option>
-          <option value="circle">Circle</option>
-          <option value="grid">Grid</option>
+        <select id="layout-select" data-i18n-aria="layout.label" data-i18n-title="layout.title">
+          <option value="cose" data-i18n="layout.cose">Springs</option>
+          <option value="circle" data-i18n="layout.circle">Circle</option>
+          <option value="grid" data-i18n="layout.grid">Grid</option>
         </select>
-        <button id="arrange" title="Arrange the vertices automatically (Ctrl+Z undoes it)">Arrange</button>
+        <button id="arrange" data-i18n="arrange" data-i18n-title="arrange.title">Arrange</button>
       </div>
 
-      <h2>Run</h2>
-      <label class="field">Algorithm
-        <select id="algorithm-select"><option value="">choose…</option></select>
+      <h2 data-i18n="run.title">Run</h2>
+      <label class="field"><span data-i18n="algorithm">Algorithm</span>
+        <select id="algorithm-select"><option value="" data-i18n="choose">choose…</option></select>
       </label>
       <div class="buttons">
-        <button id="play" title="Play / resume">&#9654; Play</button>
-        <button id="pause" title="Pause">&#10074;&#10074; Pause</button>
-        <button id="stop" title="Stop">&#9632; Stop</button>
-        <button id="clear" title="Clear states">&#8635; Clear</button>
-        <button id="sketch" aria-pressed="false"
-                title="Mark vertices and edges by hand to try ideas: click marks, Shift+click crosses out, Ctrl+Z undoes, Ctrl+Y redoes">&#9998; Sketch</button>
-        <button id="check" title="Do the black (ACTIVE) edges form a Hamiltonian cycle or path?">&#10003; Check</button>
+        <button id="play" data-i18n="play" data-i18n-title="play.title">&#9654; Play</button>
+        <button id="pause" data-i18n="pause" data-i18n-title="pause.title">&#10074;&#10074; Pause</button>
+        <button id="stop" data-i18n="stop" data-i18n-title="stop.title">&#9632; Stop</button>
+        <button id="clear" data-i18n="clear" data-i18n-title="clear.title">&#8635; Clear</button>
+        <button id="sketch" aria-pressed="false" data-i18n="sketch" data-i18n-title="sketch.title">&#9998; Sketch</button>
+        <button id="check" data-i18n="check" data-i18n-title="check.title">&#10003; Check</button>
       </div>
-      <label class="field">Speed <span id="speed-value">10</span>
+      <label class="field"><span><span data-i18n="speed">Speed</span> <span id="speed-value">10</span></span>
         <input id="speed" type="range" min="1" max="10" value="10">
       </label>
-      <div id="status" role="status">Choose a graph and an algorithm.</div>
+      <div id="status" role="status" data-i18n="status.start">Choose a graph and an algorithm.</div>
       <div id="summary" hidden>
         <dl id="summary-facts"></dl>
-        <button id="copy-command" title="Copies the command that repeats this run in headless mode (run it in the Grafuria folder)">&#10697; Copy headless command</button>
+        <button id="copy-command" data-i18n="copy_command" data-i18n-title="copy_command.title">&#10697; Copy headless command</button>
         <p id="summary-note" class="hint"></p>
       </div>
 
-      <h2>Selection</h2>
-      <div id="selection"><p class="hint">Nothing selected.</p></div>
+      <h2 data-i18n="selection.title">Selection</h2>
+      <div id="selection"><p class="hint" data-i18n="selection.none">Nothing selected.</p></div>
 
-      <h2>Parameters</h2>
+      <h2 data-i18n="params.title">Parameters</h2>
       <div id="params"><p class="none">—</p></div>
       <div class="buttons" id="param-buttons" hidden>
-        <button id="params-reset" title="Go back to the values in the algorithm's params.json">Reset</button>
-        <button id="params-save" title="Write these values to the algorithm's params.json">Save as default</button>
+        <button id="params-reset" data-i18n="params.reset" data-i18n-title="params.reset.title">Reset</button>
+        <button id="params-save" data-i18n="params.save" data-i18n-title="params.save.title">Save as default</button>
       </div>
 
-      <h2>View</h2>
-      <label class="check"><input id="show-weight" type="checkbox"> Show weight</label>
-      <label class="check" title="Fills the region inside the active edges when they form one closed cycle"><input id="fill-cycle" type="checkbox"> Fill closed cycle</label>
-      <label class="field">Log symbols
+      <h2 data-i18n="view.title">View</h2>
+      <label class="check"><input id="show-weight" type="checkbox"> <span data-i18n="view.show_weight">Show weight</span></label>
+      <label class="check" data-i18n-title="view.fill_cycle.title"><input id="fill-cycle" type="checkbox"> <span data-i18n="view.fill_cycle">Fill closed cycle</span></label>
+      <label class="field"><span data-i18n="view.log_symbols">Log symbols</span>
         <input id="log-symbols" type="text" value="#$" spellcheck="false">
       </label>
 
-      <a id="tutorial-link" href="/tutorial" target="_blank" rel="noopener">&#128214; Tutorial</a>
+      <a id="tutorial-link" href="/tutorial" target="_blank" rel="noopener" data-i18n="tutorial">&#128214; Tutorial</a>
       <details id="help">
-        <summary>Mouse and keys</summary>
+        <summary data-i18n="help.title">Mouse and keys</summary>
         <ul>
-          <li><b>Double click</b> on empty space: new vertex</li>
-          <li><b>Click</b> a vertex, then <b>Shift+click</b> another: connect (directed: Shift+click the same vertex makes a loop)</li>
-          <li><b>Drag</b> a vertex: move</li>
-          <li><b>Delete</b>: remove the selected vertex or edge</li>
-          <li><b>Ctrl+Z</b> / <b>Ctrl+Y</b>: undo / redo</li>
-          <li><b>Wheel</b>: zoom · drag the background: pan</li>
-          <li><b>Sketch</b> on: click marks, Shift+click crosses out, Ctrl+Z / Ctrl+Y undo / redo</li>
+          <li data-i18n-html="help.new_vertex"><b>Double click</b> on empty space: new vertex</li>
+          <li data-i18n-html="help.connect"><b>Click</b> a vertex, then <b>Shift+click</b> another: connect (directed: Shift+click the same vertex makes a loop)</li>
+          <li data-i18n-html="help.move"><b>Drag</b> a vertex: move</li>
+          <li data-i18n-html="help.delete"><b>Delete</b>: remove the selected vertex or edge</li>
+          <li data-i18n-html="help.undo"><b>Ctrl+Z</b> / <b>Ctrl+Y</b>: undo / redo</li>
+          <li data-i18n-html="help.zoom"><b>Wheel</b>: zoom · drag the background: pan</li>
+          <li data-i18n-html="help.sketch"><b>Sketch</b> on: click marks, Shift+click crosses out, Ctrl+Z / Ctrl+Y undo / redo</li>
         </ul>
       </details>
     </aside>
 
-    <section id="log" aria-label="Log"></section>
+    <section id="log" aria-label="Log" data-i18n-aria="aria.log"></section>
   </main>
 
   <script src="/static/vendor/cytoscape.min.js"></script>

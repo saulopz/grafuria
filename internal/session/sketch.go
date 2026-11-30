@@ -30,10 +30,10 @@ type sketchState struct {
 
 func (s *Session) setSketch(on bool) []Message {
 	if on && s.running() {
-		return errorMessage("Stop the algorithm before sketching.")
+		return problem("stop_to_sketch")
 	}
 	if on && s.graph == nil {
-		return errorMessage("No graph: choose one or create a new graph.")
+		return problem("no_graph")
 	}
 	s.sketch = sketchState{on: on}
 	return []Message{s.status()}
@@ -46,23 +46,23 @@ func (s *Session) endSketch() { s.sketch = sketchState{} }
 // NONE if it already has it (a second click undoes the first).
 func (s *Session) markElement(cmd Message) []Message {
 	if !s.sketch.on {
-		return errorMessage("Press Sketch to mark by hand.")
+		return problem("press_sketch")
 	}
 	id, ok := number(cmd["id"])
 	if !ok {
-		return errorMessage("Bad id: %v", cmd["id"])
+		return problem("bad_id", "id", cmd["id"])
 	}
 	target := graph.Active
 	if value, ok := number(cmd["state"]); ok {
 		target = graph.State(value)
 	}
 	if target != graph.Active && target != graph.Invalid {
-		return errorMessage("Sketch marks are ACTIVE or INVALID.")
+		return problem("sketch_states")
 	}
 	m := mark{vertex: str(cmd["kind"]) == "v", id: int(id)}
 	current, found := s.stateOf(m)
 	if !found {
-		return errorMessage("No such element: %v", cmd["id"])
+		return problem("no_element", "id", cmd["id"])
 	}
 	m.from, m.to = current, target
 	if current == target {
@@ -121,10 +121,10 @@ func (s *Session) apply(m mark, state graph.State) {
 // follow their direction.
 func (s *Session) check() []Message {
 	if s.running() {
-		return errorMessage("Stop the algorithm before checking.")
+		return problem("stop_to_check")
 	}
 	if s.graph == nil {
-		return errorMessage("No graph: choose one or create a new graph.")
+		return problem("no_graph")
 	}
 	return []Message{CheckHamiltonian(s.graph)}
 }

@@ -57,21 +57,22 @@ Abrir o Grafuria de novo enquanto ele já está rodando só abre o navegador nel
 - **À esquerda**, a área do grafo. A roda do mouse dá zoom; arrastar o fundo move a vista.
 - **Embaixo**, o **log**: as mensagens que o algoritmo escreve.
 - **À direita**, o painel:
-  - **Graph**: abrir, salvar e criar grafos.
-  - **Run**: escolher o algoritmo e controlar a execução.
-  - **Selection**: detalhes do vértice ou aresta selecionado.
-  - **Parameters**: os parâmetros do algoritmo, que você pode mudar ali mesmo.
-  - **View**: opções de visualização.
+  - no topo, o **idioma** da interface (português ou inglês). Ele segue o navegador, e a escolha feita ali fica guardada;
+  - **Grafo**: abrir, salvar e criar grafos.
+  - **Execução**: escolher o algoritmo e controlar a execução.
+  - **Seleção**: detalhes do vértice ou aresta selecionado.
+  - **Parâmetros**: os parâmetros do algoritmo, que você pode mudar ali mesmo.
+  - **Visualização**: opções de visualização.
 
 ---
 
 ## 3. Rodar um algoritmo pronto
 
-1. Em **Graph → Open**, escolha `dodecahedron.json`.
-2. Em **Run → Algorithm**, escolha `nemertea`.
-3. Aperte **Play**.
+1. Em **Grafo → Abrir**, escolha `dodecahedron.json`.
+2. Em **Execução → Algoritmo**, escolha `nemertea`.
+3. Aperte **Executar**.
 
-Foi rápido demais? Arraste **Speed** para 3 e aperte **Play** de novo. Agora dá para acompanhar:
+Foi rápido demais? Arraste **Velocidade** para 3 e aperte **Executar** de novo. Agora dá para acompanhar:
 
 ![O Nemertea rodando devagar](img/running.png)
 
@@ -88,7 +89,7 @@ Quem escolhe essas cores é o algoritmo: ele muda o **estado** de cada vértice 
 
 ### A área conquistada
 
-Marque **View → Fill closed cycle**. Sempre que as arestas pretas (`ACTIVE`) formarem **um ciclo fechado**, a região dentro dele fica hachurada. No Nemertea, é a área já conquistada: dá para ver o ciclo crescer. Enquanto o ciclo está aberto (no meio de um desvio), nada é pintado.
+Marque **Visualização → Preencher ciclo fechado**. Sempre que as arestas pretas (`ACTIVE`) formarem **um ciclo fechado**, a região dentro dele fica hachurada. No Nemertea, é a área já conquistada: dá para ver o ciclo crescer. Enquanto o ciclo está aberto (no meio de um desvio), nada é pintado.
 
 ![A área conquistada pelo Nemertea, hachurada](img/area.png)
 
@@ -96,43 +97,43 @@ Funciona com qualquer algoritmo que marque o seu ciclo como `ACTIVE`. Só faz se
 
 ### O resultado
 
-Quando o algoritmo termina, o quadro de status mostra **✓ Solved** (resolvido) ou **✗ Not solved** (não resolvido). Logo abaixo aparece um resumo:
+Quando o algoritmo termina, o quadro de status mostra **✓ Resolvido** (resolvido) ou **✗ Não resolvido** (não resolvido). Logo abaixo aparece um resumo:
 
-- **Steps**: quantos passos (`app:step()`) o algoritmo deu. Diferente do tempo, não depende do computador nem da velocidade: serve para comparar execuções.
-- **Time**: o tempo que o algoritmo informou. Na interface ele inclui desenho e pausas, então é só uma referência: para medir, use o modo headless.
-- **Black edges**: a conferência das arestas pretas, como o **Check** faz. Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo. Repare que ela fala do **desenho**, não do grafo: "as arestas pretas não são um ciclo hamiltoniano" não quer dizer que o grafo não tenha um. Uma heurística como o Nemertea, quando falha, só pode dizer "não encontrei". Afirmar que um grafo **não** tem ciclo hamiltoniano exige prova: uma busca exaustiva, como a do `hamilton-brute`, ou um argumento sobre a estrutura do grafo.
-- **Seed**: a semente do sorteio desta execução.
-- **Copy headless command**: copia o comando que repete **exatamente** esta execução no terminal (na pasta do Grafuria). Serve, por exemplo, para guardar e estudar um caso em que o algoritmo falhou. Se o grafo tiver mudanças não salvas, salve-o antes, para o comando valer.
+- **Passos**: quantos passos (`app:step()`) o algoritmo deu. Diferente do tempo, não depende do computador nem da velocidade: serve para comparar execuções.
+- **Tempo**: o tempo que o algoritmo informou. Na interface ele inclui desenho e pausas, então é só uma referência: para medir, use o modo headless.
+- **Arestas pretas**: a conferência das arestas pretas, como o **Conferir** faz. Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo. Repare que ela fala do **desenho**, não do grafo: "as arestas pretas não são um ciclo hamiltoniano" não quer dizer que o grafo não tenha um. Uma heurística como o Nemertea, quando falha, só pode dizer "não encontrei". Afirmar que um grafo **não** tem ciclo hamiltoniano exige prova: uma busca exaustiva, como a do `hamilton-brute`, ou um argumento sobre a estrutura do grafo.
+- **Semente**: a semente do sorteio desta execução.
+- **Copiar comando headless**: copia o comando que repete **exatamente** esta execução no terminal (na pasta do Grafuria). Serve, por exemplo, para guardar e estudar um caso em que o algoritmo falhou. Se o grafo tiver mudanças não salvas, salve-o antes, para o comando valer.
 
 ![O dodecaedro resolvido: o ciclo hamiltoniano em preto](img/solved.png)
 
 ### Os botões
 
-- **Play**: começa. Se estiver em pausa, continua.
-- **Pause**: pausa.
-- **Stop**: interrompe.
-- **Clear**: apaga as cores e o log, deixando o grafo como estava.
-- **Sketch** e **Check**: veja a próxima seção.
+- **Executar**: começa. Se estiver em pausa, continua.
+- **Pausar**: pausa.
+- **Parar**: interrompe.
+- **Limpar**: apaga as cores e o log, deixando o grafo como estava.
+- **Rascunho** e **Conferir**: veja a próxima seção.
 
-### Rascunhar à mão: Sketch e Check
+### Rascunhar à mão: Rascunho e Conferir
 
-Às vezes a gente quer testar uma ideia: "e se o ciclo passasse por aqui em vez de ali?". No papel, isso vira rabisco. No Grafuria, aperte **Sketch**: o fundo vira papel quadriculado, e os cliques passam a marcar.
+Às vezes a gente quer testar uma ideia: "e se o ciclo passasse por aqui em vez de ali?". No papel, isso vira rabisco. No Grafuria, aperte **Rascunho**: o fundo vira papel quadriculado, e os cliques passam a marcar.
 
 - **Clique** num vértice ou aresta: marca como `ACTIVE` (preto). Clicar de novo desmarca.
 - **Shift+clique**: risca, como `INVALID` (descartado).
 - **Ctrl+Z** desfaz a última marca, quantas vezes quiser; **Ctrl+Y** refaz.
 
-Dá para rascunhar num grafo limpo ou em cima do resultado de um algoritmo. Enquanto o Sketch está ligado, o grafo não pode ser editado (os cliques são marcas). **Play** e **Clear** desligam o Sketch.
+Dá para rascunhar num grafo limpo ou em cima do resultado de um algoritmo. Enquanto o Rascunho está ligado, o grafo não pode ser editado (os cliques são marcas). **Executar** e **Limpar** desligam o Rascunho.
 
-O **Check** responde se as arestas pretas formam um **ciclo hamiltoniano**, um **caminho hamiltoniano**, ou nenhum dos dois (ele confere o desenho, não o grafo), e nesse caso diz o porquê: quais vértices ficaram de fora, quais têm mais de duas arestas marcadas, ou se o desenho se partiu em pedaços. Em grafos dirigidos, ele também confere o sentido das setas. Funciona com ou sem Sketch: serve para conferir a resposta de um algoritmo.
+O **Conferir** responde se as arestas pretas formam um **ciclo hamiltoniano**, um **caminho hamiltoniano**, ou nenhum dos dois (ele confere o desenho, não o grafo), e nesse caso diz o porquê: quais vértices ficaram de fora, quais têm mais de duas arestas marcadas, ou se o desenho se partiu em pedaços. Em grafos dirigidos, ele também confere o sentido das setas. Funciona com ou sem o Rascunho: serve para conferir a resposta de um algoritmo.
 
-Um bom exercício: abra o `dodecahedron.json`, ligue o Sketch e tente achar um ciclo à mão. É o quebra-cabeça que Hamilton inventou em 1857. Com **View → Fill closed cycle** marcado, a área se preenche quando o ciclo fecha.
+Um bom exercício: abra o `dodecahedron.json`, ligue o Rascunho e tente achar um ciclo à mão. É o quebra-cabeça que Hamilton inventou em 1857. Com **Visualização → Preencher ciclo fechado** marcado, a área se preenche quando o ciclo fecha.
 
 ### O log
 
 As mensagens dos algoritmos começam com um **símbolo**, como `#` ou `$`.
 
-Em **View → Log symbols** você escolhe quais símbolos aparecem. Com `#$`, aparecem os dois. Só `#` esconde os detalhes marcados com `$`.
+Em **Visualização → Símbolos do log** você escolhe quais símbolos aparecem. Com `#$`, aparecem os dois. Só `#` esconde os detalhes marcados com `$`.
 
 ### Dica para aulas
 
@@ -148,7 +149,7 @@ O `play=1` já começa a execução.
 
 ## 4. Desenhar um grafo
 
-Aperte **New graph** para começar do zero.
+Aperte **Novo grafo** para começar do zero.
 
 | Para… | Faça |
 |---|---|
@@ -156,24 +157,24 @@ Aperte **New graph** para começar do zero.
 | ligar dois vértices | **clique** no primeiro, depois **Shift+clique** no segundo |
 | mover | **arraste** o vértice |
 | apagar | selecione e aperte **Delete** |
-| desfazer / refazer | **Ctrl+Z** / **Ctrl+Y**, ou os botões **Undo** e **Redo** (as cores de uma execução voltam junto) |
-| arrumar o desenho | escolha **Springs** (molas), **Circle** (círculo) ou **Grid** (grade) e aperte **Arrange**; Ctrl+Z desfaz |
+| desfazer / refazer | **Ctrl+Z** / **Ctrl+Y**, ou os botões **Desfazer** e **Refazer** (as cores de uma execução voltam junto) |
+| arrumar o desenho | escolha **Molas** (molas), **Círculo** (círculo) ou **Grade** (grade) e aperte **Organizar**; Ctrl+Z desfaz |
 
 As **molas** aproximam os vértices ligados e afastam os outros, e costumam revelar a forma do grafo. Um arquivo sem posições (todos os vértices no mesmo ponto, comum em grafos gerados por outros programas) abre já arrumado em círculo.
-| dar nome a um vértice | selecione e escreva em **Selection → Name** |
-| mudar o peso de uma aresta | clique na aresta e escreva em **Selection → Weight** |
+| dar nome a um vértice | selecione e escreva em **Seleção → Nome** |
+| mudar o peso de uma aresta | clique na aresta e escreva em **Seleção → Peso** |
 
 ![Uma "casinha" desenhada à mão, com o vértice do telhado selecionado](img/drawing.png)
 
-Marque **Directed** para um grafo dirigido (as arestas ganham setas). Num grafo dirigido:
+Marque **Dirigido** para um grafo dirigido (as arestas ganham setas). Num grafo dirigido:
 
 - pode haver ida e volta entre dois vértices, A → B e B → A: as duas aparecem em curva;
 - pode haver **laço**, uma aresta do vértice para ele mesmo: selecione o vértice e dê **Shift+clique** nele mesmo;
-- ao selecionar uma aresta, o botão **⇄ Reverse** inverte a seta.
+- ao selecionar uma aresta, o botão **⇄ Inverter** inverte a seta.
 
-Transformar um grafo não dirigido em dirigido sempre funciona: cada aresta vira uma seta, no sentido em que foi criada (use o **Reverse** para acertar as que ficarem ao contrário). O caminho inverso só é aceito se não houver ida e volta nem laços; senão, o Grafuria diz quais atrapalham.
+Transformar um grafo não dirigido em dirigido sempre funciona: cada aresta vira uma seta, no sentido em que foi criada (use o **Inverter** para acertar as que ficarem ao contrário). O caminho inverso só é aceito se não houver ida e volta nem laços; senão, o Grafuria diz quais atrapalham.
 
-Para **salvar**, escreva um nome no campo ao lado de **Save** (por exemplo `casa`) e aperte **Save**. O arquivo vai para a pasta `graphs/`, como `casa.json`.
+Para **salvar**, escreva um nome no campo ao lado de **Salvar** (por exemplo `casa`) e aperte **Salvar**. O arquivo vai para a pasta `graphs/`, como `casa.json`.
 
 Arquivos `.hcp` (o formato do [FHCP Challenge Set](https://sites.flinders.edu.au/flinders-hamiltonian-cycle-project/fhcp-challenge-set/), com grafos difíceis para o ciclo hamiltoniano) também podem ir para `graphs/`: aparecem na lista e abrem direto, com os vértices em círculo (o formato não guarda posições). Ao salvar, o Grafuria grava uma cópia `.json` e não mexe no `.hcp`.
 
@@ -272,7 +273,7 @@ Três chamadas merecem atenção:
 
 - **`get_out_edge`** dá as arestas que **saem** do vértice. Num grafo não dirigido, são todas; num dirigido, só as que seguem a seta. Assim o passeio funciona nos dois tipos. (`get_edge` dá todas, sem olhar a direção.)
 - **`app:step()`** faz a pausa que permite **ver** o algoritmo trabalhar. Quanto menor a velocidade, maior a pausa.
-- **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Stop**. Se o laço não pergunta, o Grafuria interrompe o algoritmo à força, no meio do que estiver fazendo. Perguntando, o seu algoritmo pode terminar direito: escrever no log até onde chegou, por exemplo.
+- **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Parar**. Se o laço não pergunta, o Grafuria interrompe o algoritmo à força, no meio do que estiver fazendo. Perguntando, o seu algoritmo pode terminar direito: escrever no log até onde chegou, por exemplo.
 
 **O resultado:**
 
@@ -282,19 +283,19 @@ app:log("#Visited " .. visited .. " of " .. total .. " vertices.")
 app:set_solved(visited == total)
 ```
 
-O `set_solved` decide se aparece **✓ Solved** ou **✗ Not solved**.
+O `set_solved` decide se aparece **✓ Resolvido** ou **✗ Não resolvido**.
 
 ### Rodando
 
 1. Abra `cube.json`.
 2. Escolha o algoritmo `walk`.
-3. Aperte **Play** algumas vezes. Cada vez começa num vértice sorteado.
+3. Aperte **Executar** algumas vezes. Cada vez começa num vértice sorteado.
 
 ![O passeio visitou os 8 vértices do cubo](img/walk.png)
 
 Às vezes ele visita os 8 vértices, às vezes trava antes. É o preço de ser guloso.
 
-**Para mudar o algoritmo**, edite o arquivo no seu editor preferido, salve e aperte **Play** de novo. O Grafuria lê o arquivo a cada execução.
+**Para mudar o algoritmo**, edite o arquivo no seu editor preferido, salve e aperte **Executar** de novo. O Grafuria lê o arquivo a cada execução.
 
 ### Dois-pontos, não ponto
 
@@ -331,19 +332,19 @@ Um parâmetro numérico pode ganhar limites, com `min` e `max` (os dois juntos):
 
 Se o arquivo tiver algo errado (um valor fora dos limites, um campo com nome trocado), o Grafuria avisa qual parâmetro e o que está errado.
 
-No painel **Parameters**, cada parâmetro vira um controle:
+No painel **Parâmetros**, cada parâmetro vira um controle:
 
 - `true`/`false`: uma caixa de marcar.
 - número com `min` e `max`: um controle deslizante entre os limites.
 - outro número: uma caixa de número.
 - texto: uma caixa de texto.
 
-A mudança vale a partir do próximo **Play** (se o algoritmo estiver rodando, a execução atual continua com os valores antigos). O servidor confere cada valor: fora dos limites, ou fracionário quando os limites são inteiros, ele recusa e avisa na barra de status.
+A mudança vale a partir do próximo **Executar** (se o algoritmo estiver rodando, a execução atual continua com os valores antigos). O servidor confere cada valor: fora dos limites, ou fracionário quando os limites são inteiros, ele recusa e avisa na barra de status.
 
 O que você muda ali **não altera o arquivo**: um `•` ao lado do nome mostra o que está diferente do `params.json`. Dois botões cuidam disso:
 
-- **Reset**: volta aos valores do `params.json`.
-- **Save as default**: grava os valores atuais no `params.json` (mantendo a ordem e os limites).
+- **Restaurar**: volta aos valores do `params.json`.
+- **Salvar como padrão**: grava os valores atuais no `params.json` (mantendo a ordem e os limites).
 
 Trocar de algoritmo também descarta as mudanças que não foram salvas.
 
@@ -352,7 +353,7 @@ Trocar de algoritmo também descarta as mudanças que não foram salvas.
 ## 6. Exercícios
 
 **1. Caminho ou ciclo?**
-Rode o passeio várias vezes no `petersen.json`. Às vezes ele diz **✓ Solved**. Mas o grafo de Petersen **não tem ciclo hamiltoniano**! O passeio encontra *caminhos*, não *ciclos*.
+Rode o passeio várias vezes no `petersen.json`. Às vezes ele diz **✓ Resolvido**. Mas o grafo de Petersen **não tem ciclo hamiltoniano**! O passeio encontra *caminhos*, não *ciclos*.
 Mude o final do `main.lua` para só considerar resolvido se, além de visitar todos, o último vértice for vizinho do primeiro. Dica: `current:is_connected(start)`.
 
 **2. Uma escolha melhor**
@@ -383,7 +384,7 @@ Depois de tentar, compare com `algorithms/hamilton-brute/main.lua`.
 |---|---|
 | `log(texto)` | escreve no log (o primeiro caractere é o símbolo) |
 | `step()` | pausa conforme a velocidade; chame dentro dos laços |
-| `is_stopped()` | verdadeiro se apertaram **Stop** |
+| `is_stopped()` | verdadeiro se apertaram **Parar** |
 | `set_solved(bool)` | informa se resolveu |
 | `set_execution_time(segundos)` | informa o tempo gasto |
 | `get_var(nome)` | lê um parâmetro do `params.json` |
@@ -423,13 +424,13 @@ Depois de tentar, compare com `algorithms/hamilton-brute/main.lua`.
 
 ## 8. Quando algo dá errado
 
-- **"Choose a graph and an algorithm first."**: falta escolher o grafo ou o algoritmo.
+- **"Escolha um grafo e um algoritmo primeiro."**: falta escolher o grafo ou o algoritmo.
 - **Erro no algoritmo**: a mensagem aparece no log, em itálico, com o arquivo e a linha do problema.
 - **"method called without the object: use ':'"**: troque `.` por `:` na chamada (`vertex:get_id()`).
 - **`nil` inesperado**: confira as posições. Em Lua, elas começam em 1.
 - **Meu algoritmo não aparece na lista**: ele precisa ser uma pasta dentro de `algorithms/`, com um arquivo `main.lua`. Depois, recarregue a página.
 - **`module x not found`**: o `require "x"` procura `x.lua` só na pasta do próprio algoritmo.
-- **Mudei o código e nada mudou**: salve o arquivo e aperte **Play** de novo.
+- **Mudei o código e nada mudou**: salve o arquivo e aperte **Executar** de novo.
 - **A porta 8765 está ocupada**: o Grafuria usa a próxima livre. O endereço certo aparece no terminal.
 
 A referência completa está no [README do projeto](https://github.com/saulopz/grafuria#readme).

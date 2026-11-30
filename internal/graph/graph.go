@@ -233,17 +233,17 @@ func (g *Graph) SetBidirectional(bidirectional bool) error {
 		return nil
 	}
 	if bidirectional {
-		var problems []string
+		var problem NotSimpleError
 		for _, e := range g.Edges {
 			switch back := e.B.out[e.A.ID]; {
 			case e.A == e.B:
-				problems = append(problems, fmt.Sprintf("loop at %d", e.A.ID))
+				problem.Loops = append(problem.Loops, e.A.ID)
 			case back != nil && e.A.ID < e.B.ID:
-				problems = append(problems, fmt.Sprintf("%d <-> %d", e.A.ID, e.B.ID))
+				problem.BothWays = append(problem.BothWays, [2]int{e.A.ID, e.B.ID})
 			}
 		}
-		if len(problems) > 0 {
-			return fmt.Errorf("%w: %s", ErrNotSimple, strings.Join(problems, ", "))
+		if len(problem.Loops)+len(problem.BothWays) > 0 {
+			return &problem
 		}
 	}
 	for _, e := range g.Edges {
@@ -255,6 +255,27 @@ func (g *Graph) SetBidirectional(bidirectional bool) error {
 	}
 	return nil
 }
+
+// NotSimpleError lists what keeps a directed graph from becoming
+// undirected: loops (vertex ids) and edges both ways (pairs of ids).
+// errors.Is(err, ErrNotSimple) holds for it.
+type NotSimpleError struct {
+	Loops    []int
+	BothWays [][2]int
+}
+
+func (e *NotSimpleError) Error() string {
+	var problems []string
+	for _, v := range e.Loops {
+		problems = append(problems, fmt.Sprintf("loop at %d", v))
+	}
+	for _, pair := range e.BothWays {
+		problems = append(problems, fmt.Sprintf("%d <-> %d", pair[0], pair[1]))
+	}
+	return fmt.Sprintf("%v: %s", ErrNotSimple, strings.Join(problems, ", "))
+}
+
+func (e *NotSimpleError) Unwrap() error { return ErrNotSimple }
 
 // ReverseEdge turns A -> B into B -> A (directed graphs only). It fails if
 // B -> A already exists.

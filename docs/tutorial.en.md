@@ -57,6 +57,7 @@ Starting Grafuria again while it runs just opens the browser on it, without star
 - **On the left**, the graph area. The mouse wheel zooms; dragging the background moves the view.
 - **At the bottom**, the **log**: the messages the algorithm writes.
 - **On the right**, the panel:
+  - at the top, the **language** of the interface (English or Portuguese). It follows the browser, and a choice made there is remembered;
   - **Graph**: open, save and create graphs.
   - **Run**: choose the algorithm and control the run.
   - **Selection**: details of the selected vertex or edge.

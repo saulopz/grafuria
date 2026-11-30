@@ -8,6 +8,79 @@ const STATE_CLASS = { 0: "none", 1: "active", 2: "testing", 4: "invalid" };
 const STATE_CLASSES = Object.values(STATE_CLASS).join(" ");
 
 const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- language
+// The texts of the page live in /static/lang/LANG.json; t(key, args) fills
+// the {slots}. A key missing in a language falls back to English. The
+// server sends codes (with "args") that the page looks up as "server.CODE".
+// The language comes from ?lang=, then the last choice, then the browser.
+const LANGUAGES = { pt: "Português", en: "English" };
+let texts = {}, english = {};
+
+function chooseLanguage() {
+  const asked = new URLSearchParams(location.search).get("lang");
+  if (asked in LANGUAGES) return asked;
+  try {
+    const saved = localStorage.getItem("grafuria.lang");
+    if (saved in LANGUAGES) return saved;
+  } catch (e) { /* ignore */ }
+  return (navigator.language || "en").toLowerCase().startsWith("pt") ? "pt" : "en";
+}
+let lang = chooseLanguage();
+
+const known = (key) => key in texts || key in english;
+
+function t(key, args) {
+  const sentence = texts[key] ?? english[key] ?? key;
+  if (!args) return sentence;
+  return sentence.replace(/\{(\w+)\}/g, (slot, name) => name in args ? String(args[name]) : slot);
+}
+
+// serverText shows a message from the server in the page's language; a
+// code the page does not know keeps the server's English text.
+function serverText(m) {
+  return m.code && known("server." + m.code) ? t("server." + m.code, m.args) : (m.message ?? m.text ?? "");
+}
+
+async function loadTexts() {
+  const get = async (name) => {
+    try {
+      const answer = await fetch(`/static/lang/${name}.json`);
+      return answer.ok ? await answer.json() : {};
+    } catch (e) { return {}; }
+  };
+  english = await get("en");
+  texts = lang === "en" ? english : await get(lang);
+}
+
+// applyTexts writes the texts into the fixed parts of the page (elements
+// marked with data-i18n, data-i18n-title, ...).
+function applyTexts() {
+  document.documentElement.lang = lang;
+  const each = (attribute, apply) => {
+    for (const el of document.querySelectorAll(`[${attribute}]`)) apply(el, t(el.getAttribute(attribute)));
+  };
+  each("data-i18n", (el, text) => { el.textContent = text; });
+  each("data-i18n-html", (el, text) => { el.innerHTML = text; }); // our own texts, with <b>
+  each("data-i18n-title", (el, text) => { el.title = text; });
+  each("data-i18n-placeholder", (el, text) => { el.placeholder = text; });
+  each("data-i18n-aria", (el, text) => { el.setAttribute("aria-label", text); });
+  $("tutorial-link").href = `/tutorial?lang=${lang}`;
+}
+
+// Changing the language redraws what was built from texts: the status,
+// the summary, the selection, the parameters and the banner.
+async function setLanguage(name) {
+  lang = name;
+  try { localStorage.setItem("grafuria.lang", name); } catch (e) { /* ignore */ }
+  await loadTexts();
+  applyTexts();
+  if (statusText) $("status").textContent = statusText();
+  if (lastSummary) showSummary(lastSummary);
+  select(selected);
+  if (lastAlgorithm) showParams(lastAlgorithm);
+  if (!$("banner").hidden) showBanner();
+}
 let ws = null;
 let running = false;
 let finishedState = ""; // "", "solved" or "failed"
@@ -166,7 +239,8 @@ function select(target) {
   const box = $("selection");
   box.innerHTML = "";
   if (!target) {
-    box.innerHTML = '<p class="hint">Nothing selected.</p>';
+    box.innerHTML = '<p class="hint"></p>';
+    box.firstChild.textContent = t("selection.none");
     return;
   }
   const ele = cy.getElementById(target.kind + target.id);
@@ -183,18 +257,18 @@ function select(target) {
     return input;
   };
   if (target.kind === "v") {
-    field("Vertex ID", target.id, null, true);
-    field("Name", ele.data("name"), (name) => send({ cmd: "rename_vertex", id: target.id, name }));
+    field(t("selection.vertex_id"), target.id, null, true);
+    field(t("selection.name"), ele.data("name"), (name) => send({ cmd: "rename_vertex", id: target.id, name }));
   } else {
-    field("Edge ID", target.id, null, true);
-    field("Weight", ele.data("weight"), (weight) => send({ cmd: "set_weight", id: target.id, weight }));
+    field(t("selection.edge_id"), target.id, null, true);
+    field(t("selection.weight"), ele.data("weight"), (weight) => send({ cmd: "set_weight", id: target.id, weight }));
     if ($("directed").checked) {
       const ends = document.createElement("p");
       ends.className = "hint";
       ends.textContent = `${ele.source().data("vid")} → ${ele.target().data("vid")}`;
       const reverse = document.createElement("button");
-      reverse.textContent = "⇄ Reverse";
-      reverse.title = "Turn the arrow around";
+      reverse.textContent = t("selection.reverse");
+      reverse.title = t("selection.reverse.title");
       reverse.disabled = running || sketching;
       reverse.onclick = () => send({ cmd: "reverse_edge", id: target.id });
       box.append(ends, reverse);
@@ -277,7 +351,7 @@ function appendLog(lines) {
   const symbols = $("log-symbols").value;
   const log = $("log");
   for (const line of lines) {
-    let text = line.text;
+    let text = line.system ? serverText(line) : line.text;
     if (!line.system) {
       if (!text || !symbols.includes(text[0])) continue;
       text = text.slice(1);
@@ -291,10 +365,18 @@ function appendLog(lines) {
 }
 
 // ---------------------------------------------------------------- status
-function setStatus(text, cls) {
-  $("status").textContent = text;
+// The status keeps how its text is made, so a change of language can
+// write it again.
+let statusText = null;
+
+function setStatus(render, cls) {
+  statusText = render;
+  $("status").textContent = render();
   $("status").className = cls || "";
 }
+
+// say shows the text of key in the status.
+const say = (key, args, cls) => setStatus(() => t(key, args), cls);
 
 function setCanvasMode(mode) {
   $("stage").classList.remove("running", "solved", "failed");
@@ -323,8 +405,10 @@ function setSketching(value) {
 // a hint. The black edges are checked, and the headless command repeats
 // the run exactly (same preparation, same seed).
 let lastCommand = "";
+let lastSummary = null;
 
 function showSummary(m) {
+  lastSummary = m;
   const facts = $("summary-facts");
   facts.innerHTML = "";
   const add = (label, value) => {
@@ -333,44 +417,47 @@ function showSummary(m) {
     dd.textContent = value;
     facts.append(dt, dd);
   };
-  add("Steps", Number(m.steps).toLocaleString());
-  if (m.time != null) add("Time", `${Number(m.time).toFixed(4)} s (in the interface; measure with headless)`);
-  add("Black edges", describeCheck(m.check)[0].replace(/^[✓✗] The black edges /, "").replace(/^[✓✗] /, ""));
-  add("Seed", String(m.seed));
+  add(t("summary.steps"), Number(m.steps).toLocaleString(lang));
+  if (m.time != null) add(t("summary.time"), t("summary.time_value", {
+    time: Number(m.time).toLocaleString(lang, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) }));
+  add(t("summary.black_edges"), describeCheck(m.check).detail);
+  add(t("summary.seed"), String(m.seed));
   lastCommand = m.command || "";
   $("copy-command").hidden = !lastCommand;
-  $("summary-note").textContent = lastCommand ? ""
-    : "The graph has unsaved changes: save it to get a command that repeats this run.";
+  $("summary-note").textContent = lastCommand ? "" : t("summary.unsaved");
   $("summary").hidden = false;
 }
 
-function hideSummary() { $("summary").hidden = true; }
+function hideSummary() { $("summary").hidden = true; lastSummary = null; }
 
 $("copy-command").onclick = async () => {
   try {
     await navigator.clipboard.writeText(lastCommand);
-    setStatus("Command copied: paste it in a terminal, in the Grafuria folder.");
+    say("copy_command.done");
   } catch (e) {
-    window.prompt("Copy the command:", lastCommand); // clipboard not available
+    window.prompt(t("copy_command.prompt"), lastCommand); // clipboard not available
   }
 };
 
-// describeCheck turns the server's answer into one line for the status.
-// It speaks about the drawing (the black edges), never about the graph:
-// that these edges are not a Hamiltonian cycle says nothing about whether
-// the graph has one.
+// describeCheck turns the server's answer into words: line for the status,
+// detail for the summary, cls for the colour. It speaks about the drawing
+// (the black edges), never about the graph: that these edges are not a
+// Hamiltonian cycle says nothing about whether the graph has one.
 function describeCheck(m) {
-  if (m.result === "cycle") return [`✓ The black edges are a Hamiltonian cycle (${m.marked} edges)`, "solved"];
-  if (m.result === "path") return [`✓ The black edges are a Hamiltonian path, not a cycle (${m.marked} edges)`, "solved"];
-  if (!m.marked) return ["✗ No edge is marked (black).", "failed"];
-  const list = (ids) => ids.length > 8 ? ids.slice(0, 8).join(", ") + ` and ${ids.length - 8} more` : ids.join(", ");
+  const line = (mark, detail, cls) => ({ line: t("check.line", { mark, detail }), detail, cls });
+  if (m.result === "cycle") return line("✓", t("check.cycle", { n: m.marked }), "solved");
+  if (m.result === "path") return line("✓", t("check.path", { n: m.marked }), "solved");
+  if (!m.marked) return { line: "✗ " + t("check.none"), detail: t("check.none"), cls: "failed" };
+  const list = (ids) => ids.length > 8
+    ? t("check.more", { list: ids.slice(0, 8).join(", "), n: ids.length - 8 })
+    : ids.join(", ");
   const problems = [];
-  if (m.outside.length) problems.push(`outside: ${list(m.outside)}`);
-  if (m.crowded.length) problems.push(`more than 2 marked edges: ${list(m.crowded)}`);
-  if (m.direction.length) problems.push(`arrows break at: ${list(m.direction)}`);
-  if (m.pieces > 1) problems.push(`${m.pieces} separate pieces`);
-  if (!problems.length) problems.push("the ends do not close a cycle"); // e.g. a cycle plus a path
-  return ["✗ The black edges are not a Hamiltonian cycle or path. " + problems.join("; ") + ".", "failed"];
+  if (m.outside.length) problems.push(t("check.outside", { list: list(m.outside) }));
+  if (m.crowded.length) problems.push(t("check.crowded", { list: list(m.crowded) }));
+  if (m.direction.length) problems.push(t("check.direction", { list: list(m.direction) }));
+  if (m.pieces > 1) problems.push(t("check.pieces", { n: m.pieces }));
+  if (!problems.length) problems.push(t("check.ends")); // e.g. a cycle plus a path
+  return line("✗", t("check.not", { problems: problems.join("; ") }), "failed");
 }
 
 function setRunning(value) {
@@ -403,7 +490,7 @@ const handlers = {
     finishedState = "";
   },
   algorithm(m) { showParams(m); },
-  params_saved(m) { setStatus(`Parameters saved in ${m.file}`); },
+  params_saved(m) { say("status.params_saved", { file: m.file }); },
   vertex_added(m) {
     cy.add(nodeElement(m.vertex));
     select({ kind: "v", id: m.vertex.id });
@@ -427,7 +514,7 @@ const handlers = {
     });
     showArea();
   },
-  notice(m) { setStatus(m.message); },
+  notice(m) { setStatus(() => serverText(m)); },
   vertex_renamed(m) { cy.getElementById(nodeId(m.id)).data("name", m.name); },
   edge_weight(m) { cy.getElementById(edgeId(m.id)).data("weight", String(m.weight)); },
   vertex_removed(m) {
@@ -444,7 +531,7 @@ const handlers = {
   saved(m) {
     $("graph-select").value = m.name;
     $("save-name").value = m.name;
-    setStatus(`Saved as ${m.name}`);
+    say("status.saved", { name: m.name });
   },
   states(m) {
     applyStates("v", m.v);
@@ -464,26 +551,25 @@ const handlers = {
     $("sketch").disabled = m.running;
     $("check").disabled = m.running;
     if (m.sketch) {
-      setStatus(`✎ Sketch: click marks, Shift+click crosses out, Ctrl+Z undoes (${m.undo} done)`);
+      say("status.sketch", { n: m.undo });
     } else if (m.running) {
       setCanvasMode("running");
-      setStatus(m.paused ? "⏸ Paused" : "▶ Running…");
+      say(m.paused ? "status.paused" : "status.running");
     } else if (!finishedState) {
       setCanvasMode("");
-      setStatus("Ready.");
+      say("status.ready");
     }
   },
   finished(m) {
     finishedState = m.solved ? "solved" : "failed";
     setCanvasMode(finishedState);
-    setStatus(m.stopped ? "■ Stopped" : m.solved ? "✓ Solved" : "✗ Not solved", finishedState);
+    say(m.stopped ? "status.stopped" : m.solved ? "status.solved" : "status.not_solved", null, finishedState);
     showSummary(m);
   },
   check(m) {
-    const [text, cls] = describeCheck(m);
-    setStatus(text, cls);
+    setStatus(() => describeCheck(m).line, describeCheck(m).cls);
   },
-  error(m) { setStatus("⚠ " + m.message); },
+  error(m) { setStatus(() => t("status.problem", { text: serverText(m) })); },
 };
 
 // ---- algorithm parameters ----
@@ -497,7 +583,10 @@ function formatNumber(value) {
   return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(6)));
 }
 
+let lastAlgorithm = null;
+
 function showParams(m) {
+  lastAlgorithm = m;
   $("algorithm-select").value = m.name;
   const box = $("params");
   box.innerHTML = "";
@@ -505,14 +594,14 @@ function showParams(m) {
   $("param-buttons").hidden = !fields.length;
   $("params-reset").disabled = $("params-save").disabled = !m.modified;
   if (m.problem) { box.innerHTML = '<p class="none"></p>'; box.firstChild.textContent = "⚠ " + m.problem; return; }
-  if (!fields.length) { box.innerHTML = '<p class="none">none</p>'; return; }
+  if (!fields.length) { box.innerHTML = '<p class="none"></p>'; box.firstChild.textContent = t("params.none"); return; }
   for (const f of fields) box.append(paramControl(f));
 }
 
 function paramControl(f) {
   const row = document.createElement("label");
   row.className = "param" + (f.value !== f.default ? " changed" : "");
-  row.title = `Default (in params.json): ${f.kind === "number" ? formatNumber(f.default) : f.default}`;
+  row.title = t("params.default", { value: f.kind === "number" ? formatNumber(f.default) : f.default });
   const name = document.createElement("span");
   name.textContent = f.name;
   row.append(name);
@@ -560,6 +649,11 @@ function send(message) {
 // page comes back by itself if Grafuria is started again.
 let failures = 0;
 
+function showBanner() {
+  $("banner").textContent = t(failures < 4 ? "banner.retrying" : "banner.closed");
+  $("banner").hidden = false;
+}
+
 function connect() {
   ws = new WebSocket(`ws://${location.host}/ws`);
   ws.onopen = () => { failures = 0; $("banner").hidden = true; };
@@ -570,10 +664,7 @@ function connect() {
   };
   ws.onclose = () => {
     failures++;
-    $("banner").textContent = failures < 4
-      ? "Connection to Grafuria lost. Retrying…"
-      : "Grafuria is not running. Start it again: this page reconnects by itself.";
-    $("banner").hidden = false;
+    showBanner();
     setTimeout(connect, 1500);
   };
 }
@@ -585,10 +676,10 @@ $("new-graph").onclick = () => send({ cmd: "new_graph", directed: $("directed").
 $("directed").onchange = (e) => send({ cmd: "set_directed", directed: e.target.checked });
 $("save").onclick = () => {
   const name = $("save-name").value.trim();
-  if (!name) { setStatus("⚠ Type a file name to save."); return; }
+  if (!name) { say("status.type_name"); return; }
   const file = name.endsWith(".json") ? name : name + ".json";
   const exists = [...$("graph-select").options].some((o) => o.value === file);
-  if (exists && file !== $("graph-select").value && !confirm(`Replace ${file}?`)) return;
+  if (exists && file !== $("graph-select").value && !confirm(t("replace", { file }))) return;
   send({ cmd: "save_graph", name: file });
 };
 $("play").onclick = () => {
@@ -612,7 +703,7 @@ $("arrange").onclick = () => {
   if (!cy.nodes().length) return;
   const name = $("layout-select").value;
   if (name === "cose" && cy.nodes().length > 2000 &&
-      !window.confirm(`Springs may take a while with ${cy.nodes().length} vertices. Go on?`)) return;
+      !window.confirm(t("arrange.slow", { n: cy.nodes().length }))) return;
   const options = { name, animate: false, fit: true, padding: 30 };
   // Strong repulsion keeps small groups (triangles) from collapsing; a
   // random start avoids being stuck in the current drawing.
@@ -646,4 +737,12 @@ $("fill-cycle").onchange = (e) => {
 $("log-symbols").value = readSymbols() ?? "#$";
 $("log-symbols").oninput = (e) => saveSymbols(e.target.value);
 
-connect();
+for (const [name, label] of Object.entries(LANGUAGES)) $("lang-select").add(new Option(label, name));
+$("lang-select").value = lang;
+$("lang-select").onchange = (e) => setLanguage(e.target.value);
+
+// The texts come first, so the first messages already show in the language.
+loadTexts().then(() => {
+  applyTexts();
+  connect();
+});

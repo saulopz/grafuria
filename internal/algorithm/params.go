@@ -142,34 +142,60 @@ func WriteParameters(dir string, params []Parameter) error {
 	return os.WriteFile(ParametersFile(dir), b.Bytes(), 0o644)
 }
 
+// ValueError is a value refused by Check. Want says what was expected:
+// bool, number, whole, range (between Min and Max), text or fixed (the
+// parameter cannot be changed).
+type ValueError struct {
+	Name, Want, Min, Max string
+}
+
+func (e *ValueError) Error() string {
+	switch e.Want {
+	case "bool":
+		return e.Name + " must be true or false"
+	case "number":
+		return e.Name + " must be a number"
+	case "whole":
+		return e.Name + " must be a whole number"
+	case "range":
+		return fmt.Sprintf("%s must be between %s and %s", e.Name, e.Min, e.Max)
+	case "text":
+		return e.Name + " must be text"
+	}
+	return e.Name + " cannot be changed"
+}
+
 // Check validates a new value for p (it may come as text from the page)
 // and returns it with the type of the current value.
 func (p Parameter) Check(value any) (any, error) {
+	refuse := func(want string) (any, error) {
+		return nil, &ValueError{Name: p.Name, Want: want, Min: num(p.Min), Max: num(p.Max)}
+	}
 	switch p.Value.(type) {
 	case bool:
 		if b, ok := value.(bool); ok {
 			return b, nil
 		}
-		return nil, fmt.Errorf("%s must be true or false", p.Name)
+		return refuse("bool")
 	case float64:
 		n, ok := toNumber(value)
 		if !ok {
-			return nil, fmt.Errorf("%s must be a number", p.Name)
+			return refuse("number")
 		}
 		if p.wholeNumbers() && n != math.Trunc(n) {
-			return nil, fmt.Errorf("%s must be a whole number", p.Name)
+			return refuse("whole")
 		}
 		if p.Min != nil && n < *p.Min || p.Max != nil && n > *p.Max {
-			return nil, fmt.Errorf("%s must be between %s and %s", p.Name, num(p.Min), num(p.Max))
+			return refuse("range")
 		}
 		return n, nil
 	case string:
 		if s, ok := value.(string); ok {
 			return s, nil
 		}
-		return nil, fmt.Errorf("%s must be text", p.Name)
+		return refuse("text")
 	}
-	return nil, fmt.Errorf("%s cannot be changed", p.Name)
+	return refuse("fixed")
 }
 
 // wholeNumbers tells whether the value and its limits are whole numbers

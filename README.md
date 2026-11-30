@@ -95,6 +95,8 @@ A graph and an algorithm can be chosen in the address, which is handy for classe
 
 The side panel opens and saves graphs (into `graphs/`), chooses the algorithm, and controls the run: **Play**, **Pause**, **Stop**, **Clear** and **Speed**. Editing is locked while an algorithm runs. **Sketch** marks vertices and edges by hand to try ideas; **Check** tells whether the black edges form a Hamiltonian cycle or path, and if not, why.
 
+The interface is in English or Portuguese: it follows the browser, and the selector at the top of the panel changes it (`?lang=pt` or `?lang=en` in the address also works). Messages written by the algorithms stay as their authors wrote them. Another language is one more file in `web/static/lang/`; a test checks that it has every text.
+
 At the end of a run, a summary shows the steps taken (`app:step()` calls: unlike time, they do not depend on the machine or the speed), the time (only a hint in the interface), the check of the black edges, the seed, and a button that copies the headless command repeating that exact run. Interface runs are prepared like headless runs (edges in file order, shuffled with the run's seed), so the command reproduces the same drawing.
 
 ### Headless mode (experiments)

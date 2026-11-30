@@ -12,7 +12,7 @@ import (
 func (s *Session) setPositions(cmd Message) []Message {
 	list, ok := cmd["positions"].([]any)
 	if !ok || len(list) == 0 {
-		return errorMessage("No positions given.")
+		return problem("no_positions")
 	}
 	type move struct {
 		v    *graph.Vertex
@@ -26,7 +26,7 @@ func (s *Session) setPositions(cmd Message) []Message {
 		y, okY := number(p["y"])
 		v := s.graph.VertexByID(int(id))
 		if !okID || !okX || !okY || v == nil || math.IsNaN(x+y) || math.IsInf(x+y, 0) {
-			return errorMessage("Bad position: %v", item) // nothing is moved
+			return problem("bad_position", "item", item) // nothing is moved
 		}
 		moves = append(moves, move{v, x, y})
 	}

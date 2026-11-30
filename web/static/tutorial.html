@@ -27,9 +27,13 @@
       const ws = new WebSocket(`ws://${location.host}/presence`);
       ws.onclose = () => setTimeout(presence, 3000);
     })();
+    // Same choice as the main page: ?lang=, the last choice, the browser.
+    const valid = (name) => name === "pt" || name === "en";
+    let saved = null;
+    try { saved = localStorage.getItem("grafuria.lang"); } catch (e) { /* ignore */ }
     const asked = new URLSearchParams(location.search).get("lang");
-    const lang = asked === "pt" || asked === "en"
-      ? asked
+    const lang = valid(asked) ? asked
+      : valid(saved) ? saved
       : ((navigator.language || "en").toLowerCase().startsWith("pt") ? "pt" : "en");
     document.documentElement.lang = lang;
     fetch(`/docs/tutorial.${lang}.md`)
@@ -47,7 +51,9 @@
       })
       .catch(() => {
         document.getElementById("content").innerHTML =
-          "<p>Tutorial not found. It lives in the <code>docs/</code> folder of the project.</p>";
+          lang === "pt"
+            ? "<p>Tutorial não encontrado. Ele fica na pasta <code>docs/</code> do projeto.</p>"
+            : "<p>Tutorial not found. It lives in the <code>docs/</code> folder of the project.</p>";
       });
   </script>
 </body>

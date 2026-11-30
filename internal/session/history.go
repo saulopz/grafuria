@@ -78,9 +78,9 @@ func (s *Session) redoEdit() []Message { return s.travel(&s.history.redo, &s.his
 func (s *Session) travel(from, to *[]picture) []Message {
 	switch {
 	case s.running():
-		return errorMessage("Stop the algorithm before editing the graph.")
+		return problem("stop_to_edit")
 	case s.sketch.on:
-		return errorMessage("Leave Sketch to undo editing (in Sketch, Ctrl+Z undoes marks).")
+		return problem("leave_sketch_to_undo")
 	case len(*from) == 0:
 		return []Message{s.status()}
 	}
@@ -88,7 +88,7 @@ func (s *Session) travel(from, to *[]picture) []Message {
 	*from = (*from)[:len(*from)-1]
 	g, err := graph.FromFile(p.file)
 	if err != nil { // cannot happen: the picture came from a valid graph
-		return errorMessage("Cannot restore the graph: %v", err)
+		return problem("restore_failed", "detail", err)
 	}
 	for id, state := range p.states.v {
 		if v := g.VertexByID(id); v != nil {
