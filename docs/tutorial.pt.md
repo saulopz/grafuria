@@ -52,7 +52,7 @@ Abrir o Grafuria de novo enquanto ele já está rodando só abre o navegador nel
 
 ## 2. A tela
 
-![A tela do Grafuria com o dodecaedro carregado](img/screen.png)
+![A tela do Grafuria com o dodecaedro carregado](img/pt/screen.png)
 
 - **À esquerda**, a área do grafo. A roda do mouse dá zoom; arrastar o fundo move a vista.
 - **Embaixo**, o **log**: as mensagens que o algoritmo escreve.
@@ -74,7 +74,7 @@ Abrir o Grafuria de novo enquanto ele já está rodando só abre o navegador nel
 
 Foi rápido demais? Arraste **Velocidade** para 3 e aperte **Executar** de novo. Agora dá para acompanhar:
 
-![O Nemertea rodando devagar](img/running.png)
+![O Nemertea rodando devagar](img/pt/running.png)
 
 ### O que as cores querem dizer
 
@@ -91,7 +91,7 @@ Quem escolhe essas cores é o algoritmo: ele muda o **estado** de cada vértice 
 
 Marque **Visualização → Preencher ciclo fechado**. Sempre que as arestas pretas (`ACTIVE`) formarem **um ciclo fechado**, a região dentro dele fica hachurada. No Nemertea, é a área já conquistada: dá para ver o ciclo crescer. Enquanto o ciclo está aberto (no meio de um desvio), nada é pintado.
 
-![A área conquistada pelo Nemertea, hachurada](img/area.png)
+![A área conquistada pelo Nemertea, hachurada](img/pt/area.png)
 
 Funciona com qualquer algoritmo que marque o seu ciclo como `ACTIVE`. Só faz sentido quando o desenho do grafo não tem arestas se cruzando, como o dodecaedro. Num desenho em que o ciclo se cruza, o preenchimento vira um mosaico. A opção fica lembrada no navegador.
 
@@ -105,7 +105,7 @@ Quando o algoritmo termina, o quadro de status mostra **✓ Resolvido** (resolvi
 - **Semente**: a semente do sorteio desta execução.
 - **Copiar comando headless**: copia o comando que repete **exatamente** esta execução no terminal (na pasta do Grafuria). Serve, por exemplo, para guardar e estudar um caso em que o algoritmo falhou. Se o grafo tiver mudanças não salvas, salve-o antes, para o comando valer.
 
-![O dodecaedro resolvido: o ciclo hamiltoniano em preto](img/solved.png)
+![O dodecaedro resolvido: o ciclo hamiltoniano em preto](img/pt/solved.png)
 
 ### Os botões
 
@@ -158,13 +158,13 @@ Aperte **Novo grafo** para começar do zero.
 | mover | **arraste** o vértice |
 | apagar | selecione e aperte **Delete** |
 | desfazer / refazer | **Ctrl+Z** / **Ctrl+Y**, ou os botões **Desfazer** e **Refazer** (as cores de uma execução voltam junto) |
-| arrumar o desenho | escolha **Molas** (molas), **Círculo** (círculo) ou **Grade** (grade) e aperte **Organizar**; Ctrl+Z desfaz |
-
-As **molas** aproximam os vértices ligados e afastam os outros, e costumam revelar a forma do grafo. Um arquivo sem posições (todos os vértices no mesmo ponto, comum em grafos gerados por outros programas) abre já arrumado em círculo.
+| arrumar o desenho | escolha **Molas**, **Círculo** ou **Grade** e aperte **Organizar**; Ctrl+Z desfaz |
 | dar nome a um vértice | selecione e escreva em **Seleção → Nome** |
 | mudar o peso de uma aresta | clique na aresta e escreva em **Seleção → Peso** |
 
-![Uma "casinha" desenhada à mão, com o vértice do telhado selecionado](img/drawing.png)
+As **molas** aproximam os vértices ligados e afastam os outros, e costumam revelar a forma do grafo. Um arquivo sem posições (todos os vértices no mesmo ponto, comum em grafos gerados por outros programas) abre já arrumado em círculo.
+
+![Uma "casinha" desenhada à mão, com o vértice do telhado selecionado](img/pt/drawing.png)
 
 Marque **Dirigido** para um grafo dirigido (as arestas ganham setas). Num grafo dirigido:
 
@@ -292,7 +292,7 @@ O `set_solved` decide se aparece **✓ Resolvido** ou **✗ Não resolvido**.
 2. Escolha o algoritmo `walk`.
 3. Aperte **Executar** algumas vezes. Cada vez começa num vértice sorteado.
 
-![O passeio visitou os 8 vértices do cubo](img/walk.png)
+![O passeio visitou os 8 vértices do cubo](img/pt/walk.png)
 
 Às vezes ele visita os 8 vértices, às vezes trava antes. É o preço de ser guloso.
 
