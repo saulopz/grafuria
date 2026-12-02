@@ -70,7 +70,7 @@ func List(root string) []string {
 	names := []string{}
 	entries, _ := os.ReadDir(root)
 	for _, e := range entries {
-		if e.IsDir() && IsAlgorithm(filepath.Join(root, e.Name())) {
+		if IsAlgorithm(filepath.Join(root, e.Name())) {
 			names = append(names, e.Name())
 		}
 	}
