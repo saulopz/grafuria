@@ -598,17 +598,18 @@ func (s *Session) Var(name string) any        { return s.vars[name] }
 // ---------------------------------------------------------------- editing
 
 var editCommands = map[string]func(*Session, Message) []Message{
-	"add_vertex":    (*Session).addVertex,
-	"add_edge":      (*Session).addEdge,
-	"move_vertex":   (*Session).moveVertex,
-	"set_positions": (*Session).setPositions,
-	"rename_vertex": (*Session).renameVertex,
-	"set_weight":    (*Session).setWeight,
-	"delete_vertex": (*Session).deleteVertex,
-	"delete_edge":   (*Session).deleteEdge,
-	"set_directed":  (*Session).setDirected,
-	"reverse_edge":  (*Session).reverseEdge,
-	"save_graph":    (*Session).saveGraph,
+	"add_vertex":      (*Session).addVertex,
+	"add_edge":        (*Session).addEdge,
+	"move_vertex":     (*Session).moveVertex,
+	"set_positions":   (*Session).setPositions,
+	"rename_vertex":   (*Session).renameVertex,
+	"set_weight":      (*Session).setWeight,
+	"delete_vertex":   (*Session).deleteVertex,
+	"delete_edge":     (*Session).deleteEdge,
+	"set_directed":    (*Session).setDirected,
+	"reverse_edge":    (*Session).reverseEdge,
+	"set_description": (*Session).setDescription,
+	"save_graph":      (*Session).saveGraph,
 }
 
 func vertexJSON(v *graph.Vertex) graph.VertexFile {
@@ -666,6 +667,14 @@ func (s *Session) renameVertex(cmd Message) []Message {
 	}
 	v.Name = str(cmd["name"])
 	return []Message{{"type": "vertex_renamed", "id": v.ID, "name": v.Name}}
+}
+
+// setDescription changes the free text kept with the graph (where it
+// comes from, how to cite it...). Like any edit, it can be undone and
+// marks the graph as changed.
+func (s *Session) setDescription(cmd Message) []Message {
+	s.graph.Description = strings.TrimSpace(str(cmd["text"]))
+	return []Message{{"type": "description", "text": s.graph.Description}}
 }
 
 func (s *Session) edgeArg(cmd Message) *graph.Edge {

@@ -20,6 +20,14 @@
   "arrange.title": "Organiza os vértices automaticamente (Ctrl+Z desfaz)",
   "arrange.slow": "Molas pode demorar com {n} vértices. Continuar?",
 
+  "description.button": "Descrição do grafo",
+  "description.none": "Sem descrição: clique para escrever uma.",
+  "description.title": "Descrição: {name}",
+  "description.placeholder": "De onde o grafo vem, o que os pesos significam, como citar…",
+  "description.locked": "Pare o algoritmo (ou saia do Rascunho) para editar.",
+  "description.ok": "OK",
+  "description.cancel": "Cancelar",
+
   "run.title": "Execução",
   "algorithm": "Algoritmo",
   "play": "▶ Executar",

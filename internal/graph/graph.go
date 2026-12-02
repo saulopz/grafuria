@@ -79,8 +79,11 @@ type Edge struct {
 // Graph holds vertices and edges in insertion order.
 type Graph struct {
 	Bidirectional bool
-	Vertices      []*Vertex
-	Edges         []*Edge
+	// Description is free text about the graph: where it comes from, what
+	// its weights mean, how to cite it. Optional.
+	Description string
+	Vertices    []*Vertex
+	Edges       []*Edge
 	// Listener, if set, is called on every state change.
 	Listener func(Change)
 
@@ -428,6 +431,7 @@ func (e *Edge) Other(v *Vertex) *Vertex {
 
 // File is the Grafuria JSON format.
 type File struct {
+	Description   string       `json:"description,omitempty"`
 	Bidirectional bool         `json:"bidirectional"`
 	Vertex        []VertexFile `json:"vertex"`
 	Edge          []EdgeFile   `json:"edge"`
@@ -452,7 +456,7 @@ type EdgeFile struct {
 // "start" refer to it. Deleting leaves gaps (0, 1, 2, 5...), and that is
 // fine: algorithms go through the vertices by position (get_vertex(i)).
 func (g *Graph) ToFile() File {
-	f := File{Bidirectional: g.Bidirectional, Vertex: []VertexFile{}, Edge: []EdgeFile{}}
+	f := File{Description: g.Description, Bidirectional: g.Bidirectional, Vertex: []VertexFile{}, Edge: []EdgeFile{}}
 	for _, v := range g.Vertices {
 		f.Vertex = append(f.Vertex, VertexFile{Name: v.Name, ID: v.ID, X: v.X, Y: v.Y})
 	}
@@ -465,6 +469,7 @@ func (g *Graph) ToFile() File {
 // FromFile builds a graph from the file format.
 func FromFile(f File) (*Graph, error) {
 	g := New(f.Bidirectional)
+	g.Description = f.Description
 	for _, v := range f.Vertex {
 		if _, err := g.AddVertexWithID(v.ID, v.Name, v.X, v.Y); err != nil {
 			return nil, err

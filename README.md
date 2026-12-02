@@ -251,11 +251,27 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 
 ¹ Known result, not checked here by exhaustive search. ² Found by Nemertea.
 
+### Description of a graph
+
+A graph file may carry a free text, saying where the graph comes from, what its weights mean or how to cite it:
+
+```json
+{
+    "description": "Straight-line distances between cities, in km.",
+    "bidirectional": true,
+    "vertex": [ ... ],
+    "edge": [ ... ]
+}
+```
+
+The field is optional, and files without it are unchanged. In the interface, the **ⓘ** button beside the graph list shows the description (filled when there is one) and opens a small window to write or change it; the change is an edit like the others (**Undo** takes it back, and **Save** writes it).
+
 ### HCP files (FHCP Challenge Set)
 
 Grafuria also reads the `.hcp` format (TSPLIB `TYPE : HCP`, with `EDGE_LIST` or `ADJ_LIST`), used by the [FHCP Challenge Set](https://sites.flinders.edu.au/flinders-hamiltonian-cycle-project/fhcp-challenge-set/): 1001 hard Hamiltonian cycle instances, from 66 to 9528 vertices. Put a `.hcp` file in `graphs/` and it appears in the list:
 
 * vertices keep the numbers of the file (1 to n) and are placed on a circle, since the format has no positions; use **Arrange** for another layout;
+* the `COMMENT` lines become the graph's description (see below);
 * an edge listed twice is kept once; loops and vertices outside 1..n are refused with the line number;
 * **Save** writes a `.json` copy (`graph1.hcp` → `graph1.json`) and never touches the `.hcp`;
 * headless mode reads it directly: `graph=graphs/graph1.hcp`.

@@ -28,12 +28,14 @@ import (
 // 1..DIMENSION, and keep those numbers as ids, the same numbers that HCP
 // tour files (solutions) use. The graph is undirected and has no
 // positions (the interface spreads such graphs on a circle). An edge
-// listed twice (1 2 and 2 1) is kept once; a loop is an error.
+// listed twice (1 2 and 2 1) is kept once; a loop is an error. The
+// COMMENT lines (there may be several) become the graph's description.
 func ParseHCP(r io.Reader) (*Graph, error) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 1024*1024), 16*1024*1024)
 	line := 0
 	header := map[string]string{}
+	var comments []string
 	// Header: "KEY : value" lines until EDGE_DATA_SECTION.
 	for {
 		if !sc.Scan() {
@@ -51,7 +53,12 @@ func ParseHCP(r io.Reader) (*Graph, error) {
 		if !ok {
 			return nil, fmt.Errorf("hcp line %d: expected \"KEY : value\", got %q", line, text)
 		}
-		header[strings.ToUpper(strings.TrimSpace(key))] = strings.TrimSpace(value)
+		key = strings.ToUpper(strings.TrimSpace(key))
+		if key == "COMMENT" { // may repeat: each one is a line of the description
+			comments = append(comments, strings.TrimSpace(value))
+			continue
+		}
+		header[key] = strings.TrimSpace(value)
 	}
 	if t := strings.ToUpper(header["TYPE"]); t != "HCP" {
 		return nil, fmt.Errorf("hcp: TYPE is %q, not HCP", header["TYPE"])
@@ -69,6 +76,7 @@ func ParseHCP(r io.Reader) (*Graph, error) {
 	}
 
 	g := New(true)
+	g.Description = strings.Join(comments, "\n")
 	for id := 1; id <= n; id++ {
 		if _, err := g.AddVertexWithID(id, "", 0, 0); err != nil {
 			return nil, err

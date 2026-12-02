@@ -20,6 +20,14 @@
   "arrange.title": "Arrange the vertices automatically (Ctrl+Z undoes it)",
   "arrange.slow": "Springs may take a while with {n} vertices. Go on?",
 
+  "description.button": "Description of the graph",
+  "description.none": "No description: click to write one.",
+  "description.title": "Description: {name}",
+  "description.placeholder": "Where the graph comes from, what its weights mean, how to cite it…",
+  "description.locked": "Stop the algorithm (or leave Sketch) to edit.",
+  "description.ok": "OK",
+  "description.cancel": "Cancel",
+
   "run.title": "Run",
   "algorithm": "Algorithm",
   "play": "▶ Play",

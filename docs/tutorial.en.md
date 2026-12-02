@@ -58,7 +58,7 @@ Starting Grafuria again while it runs just opens the browser on it, without star
 - **At the bottom**, the **log**: the messages the algorithm writes.
 - **On the right**, the panel:
   - at the top, the **language** of the interface (English or Portuguese). It follows the browser, and a choice made there is remembered;
-  - **Graph**: open, save and create graphs.
+  - **Graph**: open, save and create graphs. The **ⓘ** button, beside the list, shows the graph's description (where it comes from, what its weights mean) and lets you write it; it is filled when there is one.
   - **Run**: choose the algorithm and control the run.
   - **Selection**: details of the selected vertex or edge.
   - **Parameters**: the algorithm's parameters, which you can change right there.

@@ -401,3 +401,35 @@ func TestParseHCPVariantsAndErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestDescriptionIsKeptInTheFile(t *testing.T) {
+	g := New(true)
+	g.AddVertex("a", 0, 0)
+	path := filepath.Join(t.TempDir(), "g.json")
+	if err := g.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(path); strings.Contains(string(data), "description") {
+		t.Fatal("no description: the file must not have the field")
+	}
+	g.Description = "Straight-line distances, in km.\nSecond line."
+	if err := g.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	back, err := Load(path)
+	if err != nil || back.Description != g.Description {
+		t.Fatalf("description after load: %q, %v", back.Description, err)
+	}
+}
+
+func TestHCPCommentsBecomeTheDescription(t *testing.T) {
+	g, err := Load(filepath.Join("testdata", "envelope.hcp"))
+	if err != nil || !strings.HasPrefix(g.Description, "Example 6-vertex graph") {
+		t.Fatalf("envelope: %q, %v", g.Description, err)
+	}
+	two := "COMMENT : first\nTYPE : HCP\nCOMMENT : second\nDIMENSION : 2\nEDGE_DATA_SECTION\n1 2\n-1\n"
+	g, err = ParseHCP(strings.NewReader(two))
+	if err != nil || g.Description != "first\nsecond" {
+		t.Fatalf("two comments: %q, %v", g.Description, err)
+	}
+}

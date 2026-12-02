@@ -80,6 +80,7 @@ async function setLanguage(name) {
   select(selected);
   if (lastAlgorithm) showParams(lastAlgorithm);
   if (!$("banner").hidden) showBanner();
+  if (description !== null) showDescription(description);
 }
 let ws = null;
 let running = false;
@@ -364,6 +365,48 @@ function appendLog(lines) {
   log.scrollTop = log.scrollHeight;
 }
 
+// ---------------------------------------------------------------- description
+// Free text kept in the graph file: where the graph comes from, what its
+// weights mean, how to cite it. The ⓘ button shows it as a tooltip and
+// opens a small window to read or change it (an edit like any other).
+let graphName = "";
+let description = null; // null: no graph
+
+function showDescription(text) {
+  description = text;
+  const button = $("describe");
+  button.disabled = text === null;
+  button.classList.toggle("has-text", !!text);
+  button.title = text || t("description.none");
+}
+
+$("describe").onclick = () => {
+  const locked = running || sketching;
+  $("description-heading").textContent = t("description.title", { name: graphName || t("new_graph") });
+  $("description-text").value = description || "";
+  $("description-text").readOnly = locked;
+  $("description-locked").hidden = !locked;
+  $("description-ok").disabled = locked;
+  $("description-dialog").returnValue = "";
+  $("description-dialog").showModal();
+  if (!locked) $("description-text").focus();
+};
+
+$("description-dialog").addEventListener("close", () => {
+  const text = $("description-text").value.trim();
+  if ($("description-dialog").returnValue === "ok" && text !== description) {
+    send({ cmd: "set_description", text });
+  }
+});
+
+// Ctrl+Enter in the text confirms.
+$("description-text").addEventListener("keydown", (evt) => {
+  if (evt.key === "Enter" && (evt.ctrlKey || evt.metaKey) && !$("description-ok").disabled) {
+    evt.preventDefault();
+    $("description-dialog").close("ok");
+  }
+});
+
 // ---------------------------------------------------------------- status
 // The status keeps how its text is made, so a change of language can
 // write it again.
@@ -483,6 +526,8 @@ const handlers = {
   graph(m) {
     $("graph-select").value = m.name;
     $("save-name").value = m.name;
+    graphName = m.name;
+    showDescription(m.graph ? (m.graph.description || "") : null);
     showGraph(m.graph, m.keep_view);
     if (m.keep_view) return; // undo or redo: the run's colours and summary stay
     hideSummary();
@@ -515,6 +560,7 @@ const handlers = {
     showArea();
   },
   notice(m) { setStatus(() => serverText(m)); },
+  description(m) { showDescription(m.text); },
   vertex_renamed(m) { cy.getElementById(nodeId(m.id)).data("name", m.name); },
   edge_weight(m) { cy.getElementById(edgeId(m.id)).data("weight", String(m.weight)); },
   vertex_removed(m) {

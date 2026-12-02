@@ -20,7 +20,19 @@
         <polygon id="area-hatched" class="area" />
       </svg>
       <div id="cy" aria-label="Graph" data-i18n-aria="aria.graph"></div>
-      <div id="banner" hidden></div>
+      <dialog id="description-dialog">
+    <form method="dialog">
+      <h3 id="description-heading"></h3>
+      <textarea id="description-text" rows="9" data-i18n-placeholder="description.placeholder"></textarea>
+      <p id="description-locked" class="hint" data-i18n="description.locked" hidden>Stop the algorithm to edit.</p>
+      <div class="row dialog-buttons">
+        <button value="cancel" data-i18n="description.cancel">Cancel</button>
+        <button id="description-ok" value="ok" data-i18n="description.ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="banner" hidden></div>
     </section>
 
     <aside id="panel">
@@ -30,9 +42,13 @@
       </header>
 
       <h2 data-i18n="graph.title">Graph</h2>
-      <label class="field"><span data-i18n="graph.open">Open</span>
-        <select id="graph-select"><option value="" data-i18n="choose">choose…</option></select>
-      </label>
+      <div class="field">
+        <label for="graph-select" data-i18n="graph.open">Open</label>
+        <div class="row">
+          <select id="graph-select"><option value="" data-i18n="choose">choose…</option></select>
+          <button id="describe" disabled aria-label="Description" data-i18n-aria="description.button">&#9432;</button>
+        </div>
+      </div>
       <div class="row">
         <input id="save-name" type="text" placeholder="name.json" spellcheck="false" aria-label="File name"
                data-i18n-placeholder="save.placeholder" data-i18n-aria="save.label">

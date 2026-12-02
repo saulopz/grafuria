@@ -123,3 +123,25 @@ func TestANewPageGetsTheColours(t *testing.T) {
 	}
 	t.Fatal("the greeting must carry the colours")
 }
+
+func TestDescriptionIsAnEdit(t *testing.T) {
+	s := openCube(t)
+	m := must(t, s, Message{"cmd": "set_description", "text": "  The cube Q3.\n"})
+	if m[0]["type"] != "description" || m[0]["text"] != "The cube Q3." || !s.modified {
+		t.Fatalf("answer %v, modified %v", m[0], s.modified)
+	}
+	if s.snapshot.Description != "The cube Q3." {
+		t.Fatal("the graph sent to new pages must carry the description")
+	}
+	must(t, s, Message{"cmd": "undo_edit"})
+	if s.graph.Description != "" || s.modified {
+		t.Fatal("undo must take the description back")
+	}
+	must(t, s, Message{"cmd": "redo_edit"})
+	s.GraphsDir = t.TempDir() // never save into the project's graphs/
+	must(t, s, Message{"cmd": "save_graph", "name": "cube_described"})
+	g, err := graph.Load(filepath.Join(s.GraphsDir, "cube_described.json"))
+	if err != nil || g.Description != "The cube Q3." || s.modified {
+		t.Fatalf("saved: %v, %v", g, err)
+	}
+}

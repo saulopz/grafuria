@@ -555,6 +555,20 @@ class TestEditing(ConformanceBase):
         self.assertTrue(c.until("finished")[-1]["solved"])
         c.until("status")
 
+    def test_description_is_saved_and_loaded(self):
+        c = self.client()
+        c.cmd("graph", cmd="load_graph", name="cube.json")
+        answer = c.cmd("description", cmd="set_description", text="  The cube Q3.  ")
+        self.assertEqual(answer["text"], "The cube Q3.")  # trimmed
+        c.send(cmd="save_graph", name="cube_described")
+        c.until("saved")
+        with open(os.path.join(self.server.graphs, "cube_described.json")) as f:
+            self.assertEqual(json.load(f)["description"], "The cube Q3.")
+        loaded = c.cmd("graph", cmd="load_graph", name="cube_described.json")
+        self.assertEqual(loaded["graph"]["description"], "The cube Q3.")
+        plain = c.cmd("graph", cmd="load_graph", name="cube.json")
+        self.assertNotIn("description", plain["graph"])  # optional: absent when empty
+
     def test_saved_file_appears_in_the_list(self):
         c = self.client()
         c.cmd("graph", cmd="load_graph", name="cube.json")

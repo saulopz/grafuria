@@ -58,7 +58,7 @@ Abrir o Grafuria de novo enquanto ele já está rodando só abre o navegador nel
 - **Embaixo**, o **log**: as mensagens que o algoritmo escreve.
 - **À direita**, o painel:
   - no topo, o **idioma** da interface (português ou inglês). Ele segue o navegador, e a escolha feita ali fica guardada;
-  - **Grafo**: abrir, salvar e criar grafos.
+  - **Grafo**: abrir, salvar e criar grafos. O botão **ⓘ**, ao lado da lista, mostra a descrição do grafo (de onde ele vem, o que os pesos significam) e deixa escrevê-la; ele fica preenchido quando há descrição.
   - **Execução**: escolher o algoritmo e controlar a execução.
   - **Seleção**: detalhes do vértice ou aresta selecionado.
   - **Parâmetros**: os parâmetros do algoritmo, que você pode mudar ali mesmo.
