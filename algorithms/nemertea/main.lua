@@ -141,20 +141,22 @@ function first_path(root)
 end
 
 --- Evaluates whether the algorithm was successful.
---- If the algorithm reaches all vertices, it has
---- found a Hamiltonian cycle in the graph. Otherwise,
---- it is undefined.
---- @param path_size number Number of vertices in the path
+--- If every vertex was reached, it found a Hamiltonian cycle (or path,
+--- with the parameter cycle = false). Otherwise nothing is known: as a
+--- heuristic, it may miss a cycle that exists.
+--- @param path_size number Number of vertices reached
 function evaluate(path_size)
     local vertex_size = app:get_vertex_size()
-    local remaining_vertices = vertex_size - path_size
+    local what = app:get_var("cycle") and "cycle" or "path"
     if vertex_size == path_size then
         app:set_solved(true)
-        app:log("#The algorithm nemertea solves the Hamiltonian path problem for this graph.")
+        app:log("#Nemertea found a Hamiltonian " .. what .. " (" .. vertex_size .. " vertices).")
     else
         app:set_solved(false)
-        app:log("#The algorithm nemertea not to solve the Hamiltonian path problem for this graph.")
-        app:log("#Vertex on path: " .. path_size .. " of " .. vertex_size .. ", " .. remaining_vertices .. " left.")
+        app:log("#Nemertea did not find a Hamiltonian " .. what .. ". It is a heuristic: " ..
+            "this does not mean the graph has none.")
+        app:log("#Vertices reached: " .. path_size .. " of " .. vertex_size .. ", " ..
+            (vertex_size - path_size) .. " left.")
     end
 end
 
