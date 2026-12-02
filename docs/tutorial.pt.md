@@ -99,7 +99,7 @@ Funciona com qualquer algoritmo que marque o seu ciclo como `ACTIVE`. Só faz se
 
 Quando o algoritmo termina, o quadro de status mostra **✓ Resolvido** (resolvido) ou **✗ Não resolvido** (não resolvido). Logo abaixo aparece um resumo:
 
-- **Passos**: quantos passos (`app:step()`) o algoritmo deu. Diferente do tempo, não depende do computador nem da velocidade: serve para comparar execuções.
+- **Passos**: quantos passos (`app:step()`) o algoritmo deu. Diferente do tempo, não depende do computador nem da velocidade: serve para comparar execuções do mesmo algoritmo. Para comparar algoritmos diferentes, cuidado: cada autor escolhe onde chamar o `step()`, então os passos só se comparam se os dois seguem o mesmo critério.
 - **Tempo**: o tempo que o algoritmo informou. Na interface ele inclui desenho e pausas, então é só uma referência: para medir, use o modo headless.
 - **Arestas pretas**: a conferência das arestas pretas, como o **Conferir** faz. Ela só aparece nos algoritmos que pedem (veja "A descrição e a conferência", na seção 5). Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo. Repare que ela fala do **desenho**, não do grafo: "as arestas pretas não são um ciclo hamiltoniano" não quer dizer que o grafo não tenha um. Uma heurística como o Nemertea, quando falha, só pode dizer "não encontrei". Afirmar que um grafo **não** tem ciclo hamiltoniano exige prova: uma busca exaustiva, como a do `hamilton-brute`, ou um argumento sobre a estrutura do grafo.
 - **Semente**: a semente do sorteio desta execução.
@@ -273,7 +273,7 @@ end
 Três chamadas merecem atenção:
 
 - **`get_out_edge`** dá as arestas que **saem** do vértice. Num grafo não dirigido, são todas; num dirigido, só as que seguem a seta. Assim o passeio funciona nos dois tipos. (`get_edge` dá todas, sem olhar a direção.)
-- **`app:step()`** faz a pausa que permite **ver** o algoritmo trabalhar. Quanto menor a velocidade, maior a pausa.
+- **`app:step()`** faz a pausa que permite **ver** o algoritmo trabalhar. Quanto menor a velocidade, maior a pausa. **Sem nenhum `step()`, o algoritmo roda inteiro de uma vez e você só vê o resultado.** Cada `step()` marca um momento que vale a pena ver, e é nele que o **Pausar** faz efeito. A regra: chame **depois de uma mudança visível**. Junte as mudanças que acontecem juntas (um vértice e a aresta que chega nele) antes de um único `step()`, e não chame em laços que só procuram, sem mudar cor nenhuma: a tela ficaria parada, parecendo travada.
 - **`app:is_stopped()`** fica verdadeiro quando alguém aperta **Parar**. Se o laço não pergunta, o Grafuria interrompe o algoritmo à força, no meio do que estiver fazendo. Perguntando, o seu algoritmo pode terminar direito: escrever no log até onde chegou, por exemplo.
 
 **O resultado:**
@@ -400,7 +400,7 @@ Depois de tentar, compare com `algorithms/hamilton-brute/main.lua`.
 | Método | O que faz |
 |---|---|
 | `log(texto)` | escreve no log (o primeiro caractere é o símbolo) |
-| `step()` | pausa conforme a velocidade; chame dentro dos laços |
+| `step()` | marca um momento para ver: pausa conforme a velocidade; chame depois de cada mudança visível (sem ele, só aparece o resultado) |
 | `is_stopped()` | verdadeiro se apertaram **Parar** |
 | `set_solved(bool)` | informa se resolveu |
 | `set_execution_time(segundos)` | informa o tempo gasto |

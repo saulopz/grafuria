@@ -100,7 +100,7 @@ The side panel opens and saves graphs (into `graphs/`), chooses the algorithm, a
 
 The interface is in English or Portuguese: it follows the browser, and the selector at the top of the panel changes it (`?lang=pt` or `?lang=en` in the address also works). Messages written by the algorithms stay as their authors wrote them. Another language is one more file in `web/static/lang/`; a test checks that it has every text.
 
-At the end of a run, a summary shows the steps taken (`app:step()` calls: unlike time, they do not depend on the machine or the speed), the time (only a hint in the interface), the check of the black edges, the seed, and a button that copies the headless command repeating that exact run. Interface runs are prepared like headless runs (edges in file order, shuffled with the run's seed), so the command reproduces the same drawing.
+At the end of a run, a summary shows the steps taken (`app:step()` calls: unlike time, they do not depend on the machine or the speed; but they count the moments the author chose to show, so they compare runs of one algorithm, and two algorithms only if both call `step()` by the same rule), the time (only a hint in the interface), the check of the black edges, the seed, and a button that copies the headless command repeating that exact run. Interface runs are prepared like headless runs (edges in file order, shuffled with the run's seed), so the command reproduces the same drawing.
 
 ### Headless mode (experiments)
 
@@ -145,9 +145,11 @@ Algorithms receive two objects: `app` (the application and the graph) and `State
 local v = app:get_vertex(1)
 v:set_state(State.ACTIVE)
 app:log("#Visited vertex " .. v:get_id())
-app:step()            -- pause according to the speed
+app:step()            -- a moment to see: pause according to the speed
 app:set_solved(true)
 ```
+
+**`app:step()` is what makes an algorithm visible.** Colours change as soon as the script changes them, but without `step()` the script runs at full speed and the screen shows only the result. Each `step()` marks a moment worth seeing: it pauses according to the speed, and it is where **Pause** takes effect. Call it **after a change the viewer should see**: group changes that belong together (a vertex and the edge that reaches it) before one `step()`, and do not call it in loops that only search without changing anything, which would show a still screen. The summary counts these calls as **Steps**.
 
 The tutorial builds a complete first algorithm step by step.
 
@@ -185,7 +187,7 @@ Unknown fields and unknown checks are refused, so a typo shows up when the algor
 | Method | What it does |
 | --- | --- |
 | `log(text)` | writes to the log; the first character is a symbol (`#`, `$`, ...) used to filter |
-| `step()` | pauses according to the speed; call it inside loops |
+| `step()` | marks a moment to see: pauses according to the speed; call it after each visible change (without it, only the result shows) |
 | `is_stopped()` | true when Stop was pressed. Optional: Stop interrupts algorithms that never ask; asking lets one end gracefully |
 | `set_solved(bool)` | reports whether the problem was solved |
 | `set_execution_time(seconds)` | reports the time spent |

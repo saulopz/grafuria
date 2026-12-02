@@ -99,7 +99,7 @@ It works with any algorithm that marks its cycle as `ACTIVE`. It only makes sens
 
 When the algorithm ends, the status box shows **✓ Solved** or **✗ Not solved**. Below it, a summary:
 
-- **Steps**: how many steps (`app:step()`) the algorithm took. Unlike time, it does not depend on the computer or the speed: use it to compare runs.
+- **Steps**: how many steps (`app:step()`) the algorithm took. Unlike time, it does not depend on the computer or the speed: use it to compare runs of the same algorithm. To compare different algorithms, be careful: each author chooses where to call `step()`, so steps compare only if both follow the same rule.
 - **Time**: the time the algorithm reported. In the interface it includes drawing and pauses, so it is only a hint: to measure, use headless mode.
 - **Black edges**: a check of the black edges, as **Check** does. It only shows for algorithms that ask for it (see "The description and the check", in section 5). If the algorithm says it solved the problem and the check disagrees, there is a bug in the algorithm. Note that it speaks about the **drawing**, not the graph: "the black edges are not a Hamiltonian cycle" does not mean the graph has none. A heuristic such as Nemertea, when it fails, can only say "not found". Stating that a graph has **no** Hamiltonian cycle takes a proof: an exhaustive search, like `hamilton-brute`, or an argument about the structure of the graph.
 - **Seed**: the random seed of this run.
@@ -273,7 +273,7 @@ end
 Three calls deserve attention:
 
 - **`get_out_edge`** gives the edges **leaving** the vertex. In an undirected graph, that is all of them; in a directed one, only those that follow the arrow. So the walk works on both kinds. (`get_edge` gives all of them, ignoring direction.)
-- **`app:step()`** makes the pause that lets you **see** the algorithm work. The lower the speed, the longer the pause.
+- **`app:step()`** makes the pause that lets you **see** the algorithm work. The lower the speed, the longer the pause. **Without any `step()`, the algorithm runs all at once and you only see the result.** Each `step()` marks a moment worth seeing, and it is where **Pause** takes effect. The rule: call it **after a visible change**. Group the changes that happen together (a vertex and the edge that reaches it) before a single `step()`, and do not call it in loops that only search without changing any colour: the screen would stand still, as if stuck.
 - **`app:is_stopped()`** becomes true when someone presses **Stop**. If the loop does not ask, Grafuria interrupts the algorithm by force, in the middle of whatever it is doing. By asking, your algorithm can end properly: log how far it got, for example.
 
 **The result:**
@@ -400,7 +400,7 @@ After trying, compare with `algorithms/hamilton-brute/main.lua`.
 | Method | What it does |
 |---|---|
 | `log(text)` | writes to the log (the first character is the symbol) |
-| `step()` | pauses as the speed says; call it inside loops |
+| `step()` | marks a moment to see: pauses as the speed says; call it after each visible change (without it, only the result shows) |
 | `is_stopped()` | true if **Stop** was pressed |
 | `set_solved(bool)` | reports whether it solved |
 | `set_execution_time(seconds)` | reports the time spent |
