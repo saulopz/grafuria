@@ -27,9 +27,12 @@ It is **not** a tool to compare performance. Times measured in Grafuria include 
 
 | Version | What it is |
 | --- | --- |
-| `main` | Go version: one executable, web interface, algorithms in Lua |
+| [`v3.0.0`](https://github.com/saulopz/grafuria/releases/tag/v3.0.0) | Go version: one executable, web interface, algorithms in Lua |
+| `main` | Development: what comes after the last release |
 | [`v2.0-python`](https://github.com/saulopz/grafuria/tree/v2.0-python) | Python version: Tkinter and web interfaces, Lua and Python scripts |
 | [`v1.0`](https://github.com/saulopz/grafuria/tree/v1.0) | The code that accompanies the Nemertea paper (RITA) and the INPI registration |
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -351,6 +354,18 @@ $ git push github v3.0.0
 ```
 
 `sh ci/build-release.sh v3.0.0` builds the same packages locally, in `dist/`. A Codeberg workflow (`.forgejo/workflows/`) is included and runs if Actions is enabled there.
+
+Before a release, write what changed in [CHANGELOG.md](CHANGELOG.md).
+
+### Screenshots of the tutorial
+
+After a change to the interface, take the tutorial's screenshots again, in English (`docs/img/`) and Portuguese (`docs/img/pt/`):
+
+```sh
+$ sh ci/screenshots/run.sh
+```
+
+It needs Node.js and Chrome or Chromium (`CHROME=/path/to/chrome` if it is not found). It builds Grafuria, runs one per language on copies of `graphs/` and `algorithms/`, and drives the page with Puppeteer (`ci/screenshots/shots.js`); `npm ci` checks the Node packages against `package-lock.json`. The runs are random, so each time the pictures differ a little: commit them only when the interface changed.
 
 ---
 

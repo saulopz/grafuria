@@ -16,3 +16,6 @@ __pycache__/
 .idea/
 .vscode/
 .DS_Store
+
+# Node packages of ci/screenshots (installed by run.sh)
+/ci/screenshots/node_modules/

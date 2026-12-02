@@ -1,0 +1,8 @@
+{
+  "name": "grafuria-screenshots",
+  "private": true,
+  "description": "Takes the screenshots of the tutorial (see run.sh)",
+  "dependencies": {
+    "puppeteer-core": "25.19.0"
+  }
+}
