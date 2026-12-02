@@ -24,7 +24,7 @@
     <form method="dialog">
       <h3 id="description-heading"></h3>
       <textarea id="description-text" rows="9" data-i18n-placeholder="description.placeholder"></textarea>
-      <p id="description-locked" class="hint" data-i18n="description.locked" hidden>Stop the algorithm to edit.</p>
+      <p id="description-locked" class="hint" hidden></p>
       <div class="row dialog-buttons">
         <button value="cancel" data-i18n="description.cancel">Cancel</button>
         <button id="description-ok" value="ok" data-i18n="description.ok">OK</button>
@@ -46,7 +46,7 @@
         <label for="graph-select" data-i18n="graph.open">Open</label>
         <div class="row">
           <select id="graph-select"><option value="" data-i18n="choose">choose…</option></select>
-          <button id="describe" disabled aria-label="Description" data-i18n-aria="description.button">&#9432;</button>
+          <button id="describe" class="describe" disabled aria-label="Description" data-i18n-aria="description.button">&#9432;</button>
         </div>
       </div>
       <div class="row">
@@ -72,9 +72,14 @@
       </div>
 
       <h2 data-i18n="run.title">Run</h2>
-      <label class="field"><span data-i18n="algorithm">Algorithm</span>
-        <select id="algorithm-select"><option value="" data-i18n="choose">choose…</option></select>
-      </label>
+      <div class="field">
+        <label for="algorithm-select" data-i18n="algorithm">Algorithm</label>
+        <div class="row">
+          <select id="algorithm-select"><option value="" data-i18n="choose">choose…</option></select>
+          <button id="describe-algorithm" class="describe" disabled aria-label="Description"
+                  data-i18n-aria="description.algorithm_button">&#9432;</button>
+        </div>
+      </div>
       <div class="buttons">
         <button id="play" data-i18n="play" data-i18n-title="play.title">&#9654; Play</button>
         <button id="pause" data-i18n="pause" data-i18n-title="pause.title">&#10074;&#10074; Pause</button>

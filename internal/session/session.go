@@ -182,6 +182,10 @@ func (s *Session) algorithmMessage() Message {
 	declared, err := algorithm.ReadParameters(s.algoDir)
 	params := map[string]any{}
 	fields := []Message{}
+	info, infoErr := algorithm.ReadInfo(s.algoDir)
+	if err == nil {
+		err = infoErr
+	}
 	if err != nil {
 		return Message{"type": "algorithm", "name": s.algoName, "params": params,
 			"fields": fields, "modified": false, "problem": err.Error()}
@@ -199,7 +203,8 @@ func (s *Session) algorithmMessage() Message {
 		fields = append(fields, field)
 	}
 	return Message{"type": "algorithm", "name": s.algoName, "params": params,
-		"fields": fields, "modified": len(s.paramOverrides) > 0}
+		"fields": fields, "modified": len(s.paramOverrides) > 0,
+		"description": info.Description, "check": info.Check}
 }
 
 func kindOf(v any) string {
@@ -504,6 +509,9 @@ func (s *Session) play() []Message {
 	done := make(chan struct{})
 	s.cancel, s.done = cancel, done
 	g, path := s.graph, s.algoDir
+	// The check of the black edges in the summary is only for algorithms
+	// that ask for it (algorithm.json): a shortest path is not a cycle.
+	info, _ := algorithm.ReadInfo(path)
 	go func() {
 		defer close(done)
 		err := algorithm.Run(ctx, path, g, s, seed)
@@ -519,9 +527,13 @@ func (s *Session) play() []Message {
 		}
 		// The algorithm has ended, and editing is refused until done is
 		// closed: the graph can be read here.
-		s.post(Message{"type": "finished", "solved": s.solved.Load(), "time": seconds,
-			"steps": s.steps.Load(), "seed": seed, "check": CheckHamiltonian(g),
-			"command": command, "stopped": errors.Is(err, algorithm.ErrStopped)})
+		finished := Message{"type": "finished", "solved": s.solved.Load(), "time": seconds,
+			"steps": s.steps.Load(), "seed": seed,
+			"command": command, "stopped": errors.Is(err, algorithm.ErrStopped)}
+		if info.Check == "hamiltonian" {
+			finished["check"] = CheckHamiltonian(g)
+		}
+		s.post(finished)
 		// The goroutine is still alive here: report it as finished explicitly.
 		s.post(Message{"type": "status", "running": false, "paused": false, "speed": int(s.speed.Load())})
 	}()

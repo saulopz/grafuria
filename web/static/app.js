@@ -81,6 +81,7 @@ async function setLanguage(name) {
   if (lastAlgorithm) showParams(lastAlgorithm);
   if (!$("banner").hidden) showBanner();
   if (description !== null) showDescription(description);
+  if (algorithmDescription !== null) showAlgorithmDescription(algorithmDescription);
 }
 let ws = null;
 let running = false;
@@ -366,35 +367,56 @@ function appendLog(lines) {
 }
 
 // ---------------------------------------------------------------- description
-// Free text kept in the graph file: where the graph comes from, what its
-// weights mean, how to cite it. The ⓘ button shows it as a tooltip and
-// opens a small window to read or change it (an edit like any other).
+// Free text about the graph (in its file: where it comes from, what its
+// weights mean, how to cite it) and about the algorithm (in its
+// algorithm.json). Each ⓘ button shows it as a tooltip and opens a small
+// window: the graph's can be changed there (an edit like any other); the
+// algorithm's is read only, since it lives in the algorithm's folder.
 let graphName = "";
-let description = null; // null: no graph
+let description = null;          // of the graph; null: no graph
+let algorithmDescription = null; // null: no algorithm
+let dialogFor = "";              // "graph" or "algorithm"
+
+function showDescriptionOn(button, text, noneKey) {
+  button.disabled = text === null;
+  button.classList.toggle("has-text", !!text);
+  button.title = text || t(noneKey);
+}
 
 function showDescription(text) {
   description = text;
-  const button = $("describe");
-  button.disabled = text === null;
-  button.classList.toggle("has-text", !!text);
-  button.title = text || t("description.none");
+  showDescriptionOn($("describe"), text, "description.none");
 }
 
-$("describe").onclick = () => {
-  const locked = running || sketching;
-  $("description-heading").textContent = t("description.title", { name: graphName || t("new_graph") });
-  $("description-text").value = description || "";
+function showAlgorithmDescription(text) {
+  algorithmDescription = text;
+  showDescriptionOn($("describe-algorithm"), text, "description.algorithm_none");
+}
+
+function openDescription(kind) {
+  dialogFor = kind;
+  const algorithm = kind === "algorithm";
+  const name = algorithm ? $("algorithm-select").value : (graphName || t("new_graph"));
+  const locked = algorithm || running || sketching;
+  $("description-heading").textContent = t(algorithm ? "description.algorithm_title" : "description.title", { name });
+  $("description-text").value = (algorithm ? algorithmDescription : description) || "";
   $("description-text").readOnly = locked;
+  $("description-locked").textContent = algorithm
+    ? t("description.algorithm_file", { file: `algorithms/${name}/algorithm.json` })
+    : t("description.locked");
   $("description-locked").hidden = !locked;
   $("description-ok").disabled = locked;
   $("description-dialog").returnValue = "";
   $("description-dialog").showModal();
   if (!locked) $("description-text").focus();
-};
+}
+
+$("describe").onclick = () => openDescription("graph");
+$("describe-algorithm").onclick = () => openDescription("algorithm");
 
 $("description-dialog").addEventListener("close", () => {
   const text = $("description-text").value.trim();
-  if ($("description-dialog").returnValue === "ok" && text !== description) {
+  if (dialogFor === "graph" && $("description-dialog").returnValue === "ok" && text !== description) {
     send({ cmd: "set_description", text });
   }
 });
@@ -463,7 +485,7 @@ function showSummary(m) {
   add(t("summary.steps"), Number(m.steps).toLocaleString(lang));
   if (m.time != null) add(t("summary.time"), t("summary.time_value", {
     time: Number(m.time).toLocaleString(lang, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) }));
-  add(t("summary.black_edges"), describeCheck(m.check).detail);
+  if (m.check) add(t("summary.black_edges"), describeCheck(m.check).detail); // only if the algorithm asks
   add(t("summary.seed"), String(m.seed));
   lastCommand = m.command || "";
   $("copy-command").hidden = !lastCommand;
@@ -633,6 +655,7 @@ let lastAlgorithm = null;
 
 function showParams(m) {
   lastAlgorithm = m;
+  showAlgorithmDescription(m.description || "");
   $("algorithm-select").value = m.name;
   const box = $("params");
   box.innerHTML = "";

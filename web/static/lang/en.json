@@ -27,6 +27,10 @@
   "description.locked": "Stop the algorithm (or leave Sketch) to edit.",
   "description.ok": "OK",
   "description.cancel": "Cancel",
+  "description.algorithm_button": "Description of the algorithm",
+  "description.algorithm_none": "No description (it goes in the algorithm's algorithm.json).",
+  "description.algorithm_title": "Algorithm: {name}",
+  "description.algorithm_file": "To change it, edit {file}.",
 
   "run.title": "Run",
   "algorithm": "Algorithm",

@@ -101,7 +101,7 @@ Quando o algoritmo termina, o quadro de status mostra **✓ Resolvido** (resolvi
 
 - **Passos**: quantos passos (`app:step()`) o algoritmo deu. Diferente do tempo, não depende do computador nem da velocidade: serve para comparar execuções.
 - **Tempo**: o tempo que o algoritmo informou. Na interface ele inclui desenho e pausas, então é só uma referência: para medir, use o modo headless.
-- **Arestas pretas**: a conferência das arestas pretas, como o **Conferir** faz. Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo. Repare que ela fala do **desenho**, não do grafo: "as arestas pretas não são um ciclo hamiltoniano" não quer dizer que o grafo não tenha um. Uma heurística como o Nemertea, quando falha, só pode dizer "não encontrei". Afirmar que um grafo **não** tem ciclo hamiltoniano exige prova: uma busca exaustiva, como a do `hamilton-brute`, ou um argumento sobre a estrutura do grafo.
+- **Arestas pretas**: a conferência das arestas pretas, como o **Conferir** faz. Ela só aparece nos algoritmos que pedem (veja "A descrição e a conferência", na seção 5). Se o algoritmo diz que resolveu e a conferência discorda, há um defeito no algoritmo. Repare que ela fala do **desenho**, não do grafo: "as arestas pretas não são um ciclo hamiltoniano" não quer dizer que o grafo não tenha um. Uma heurística como o Nemertea, quando falha, só pode dizer "não encontrei". Afirmar que um grafo **não** tem ciclo hamiltoniano exige prova: uma busca exaustiva, como a do `hamilton-brute`, ou um argumento sobre a estrutura do grafo.
 - **Semente**: a semente do sorteio desta execução.
 - **Copiar comando headless**: copia o comando que repete **exatamente** esta execução no terminal (na pasta do Grafuria). Serve, por exemplo, para guardar e estudar um caso em que o algoritmo falhou. Se o grafo tiver mudanças não salvas, salve-o antes, para o comando valer.
 
@@ -203,7 +203,8 @@ Na pasta `algorithms/`. Cada algoritmo é **uma pasta**, e o nome da pasta é o 
 O algoritmo deste tutorial já está pronto em `algorithms/walk/`:
 
 - `main.lua`: o código, por onde o algoritmo começa;
-- `params.json`: os **parâmetros**.
+- `params.json`: os **parâmetros**;
+- `algorithm.json`: a **descrição** do algoritmo e o que conferir no fim (veja adiante).
 
 Para criar o seu, crie uma pasta nova dentro de `algorithms/` com um `main.lua`. Ela aparece na lista assim que você recarregar a página. Algoritmos maiores podem ter outros arquivos `.lua` na mesma pasta e carregá-los com `require "nome"` (veja o Nemertea: `algorithms/nemertea/`).
 
@@ -347,6 +348,22 @@ O que você muda ali **não altera o arquivo**: um `•` ao lado do nome mostra 
 - **Salvar como padrão**: grava os valores atuais no `params.json` (mantendo a ordem e os limites).
 
 Trocar de algoritmo também descarta as mudanças que não foram salvas.
+
+### A descrição e a conferência
+
+O arquivo `algorithm.json` fala **sobre** o algoritmo (o `params.json` fala dos parâmetros). O do passeio é assim:
+
+```json
+{
+    "description": "The greedy walk of the Grafuria tutorial: ...",
+    "check": "hamiltonian"
+}
+```
+
+- `description` aparece no botão **ⓘ**, ao lado da lista de algoritmos. Escreva ali o que o algoritmo faz e, se for o caso, como citá-lo.
+- `"check": "hamiltonian"` pede que, no fim de cada execução, o resumo confira se as arestas pretas formam um ciclo ou caminho hamiltoniano. Deixe de fora se o seu algoritmo não é sobre isso: o Dijkstra, por exemplo, não pede, porque um caminho mínimo não é um ciclo.
+
+Os dois são opcionais. Um campo com o nome errado (como `"descripton"`) é recusado e avisado quando você escolhe o algoritmo, para o erro não passar despercebido.
 
 ---
 

@@ -348,6 +348,20 @@ class TestRunning(ConformanceBase):
         self.assertEqual(len(vertices), 20)
         self.assertTrue(all(s == 1 for s in vertices.values()))
         self.assertEqual(sum(1 for s in edges.values() if s == 1), 20)  # a cycle
+        self.assertEqual(algo["check"], "hamiltonian")  # asked in algorithm.json
+        self.assertEqual(messages[-1]["check"]["result"], "cycle")
+
+    def test_check_only_when_the_algorithm_asks(self):
+        c = self.client()
+        c.cmd("graph", cmd="load_graph", name="dijkstra-clrs.json")
+        algo = c.cmd("algorithm", cmd="load_algorithm", name="dijkstra")
+        self.assertTrue(algo["description"])
+        self.assertEqual(algo["check"], "")
+        c.send(cmd="play")
+        finished = c.until("finished")[-1]
+        self.assertTrue(finished["solved"])
+        self.assertNotIn("check", finished)
+        c.until("status")
 
     def test_brute_force_on_petersen_is_not_solved(self):
         c = self.client()

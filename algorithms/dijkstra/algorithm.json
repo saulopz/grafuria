@@ -1,0 +1,3 @@
+{
+    "description": "Dijkstra's shortest paths: from begin, the cheapest way to every vertex (or to end), adding up the weights. Directed or undirected, weights not negative. Blue is the frontier, black is final, orange dashed is a road that did not help. Parameters: begin (-1 random) and end (-1: every vertex, the tree of shortest paths)."
+}

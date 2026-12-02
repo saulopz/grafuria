@@ -1,0 +1,3 @@
+{
+    "description": "A greedy path: from begin, it always takes the first neighbour not visited yet, until it gets stuck or reaches end. Not the shortest path (see dijkstra). Parameters: begin and end are vertex ids; -1 is a random begin, or no end."
+}

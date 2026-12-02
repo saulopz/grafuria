@@ -1,0 +1,4 @@
+{
+    "description": "Nemertea, by Saulo Popov Zambiasi: a heuristic for the Hamiltonian cycle problem (or path, with cycle = false) by territorial conquest. It grows a closed region until every vertex is on its border. As a heuristic, when it fails it can only say \"not found\": that does not prove the graph has no cycle.",
+    "check": "hamiltonian"
+}

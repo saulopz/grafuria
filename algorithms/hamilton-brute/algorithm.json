@@ -1,0 +1,4 @@
+{
+    "description": "Exhaustive search (backtracking) for a Hamiltonian cycle. It is exact: when it finds none, the graph has none. But the time grows exponentially with the size of the graph.",
+    "check": "hamiltonian"
+}

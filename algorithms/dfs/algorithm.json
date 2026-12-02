@@ -1,0 +1,3 @@
+{
+    "description": "Depth-first search between two random vertices: it goes as deep as it can, backs up when stuck, and marks the path found (not the shortest one)."
+}

@@ -129,6 +129,7 @@ algorithms/
   nemertea/
     main.lua       where it starts (required)
     params.json    its parameters (optional)
+    algorithm.json what it is, and what to check at the end (optional)
     nbfs.lua       other files: load them with require "nbfs"
     node.lua
 ```
@@ -159,6 +160,22 @@ The tutorial builds a complete first algorithm step by step.
 ```
 
 Read them with `app:get_var("deep")` (the value only). Values are `true`/`false`, numbers or text. In the web interface each parameter gets a control (checkbox, slider when it has `min`/`max`, number or text box). Changes apply to the next run and stay out of the file until you press **Save as default**; **Reset** goes back to the file. In headless mode, override them with `NAME=VALUE`.
+
+### About the algorithm
+
+`algorithm.json` tells Grafuria about the algorithm itself:
+
+```json
+{
+    "description": "What it does, where it comes from, how to cite it.",
+    "check": "hamiltonian"
+}
+```
+
+* `description` is shown by the **ⓘ** button beside the algorithm list.
+* `check: "hamiltonian"` asks for a check of the black edges at the end of each run, shown in the summary (**Black edges**: a Hamiltonian cycle or path, and if not, why). Leave it out for algorithms that are not about Hamiltonian cycles: a shortest path is not a cycle. **Check** can always be pressed by hand.
+
+Unknown fields and unknown checks are refused, so a typo shows up when the algorithm is chosen.
 
 ### `app`
 

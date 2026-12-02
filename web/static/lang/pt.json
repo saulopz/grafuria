@@ -27,6 +27,10 @@
   "description.locked": "Pare o algoritmo (ou saia do Rascunho) para editar.",
   "description.ok": "OK",
   "description.cancel": "Cancelar",
+  "description.algorithm_button": "Descrição do algoritmo",
+  "description.algorithm_none": "Sem descrição (ela fica no algorithm.json do algoritmo).",
+  "description.algorithm_title": "Algoritmo: {name}",
+  "description.algorithm_file": "Para mudar, edite {file}.",
 
   "run.title": "Execução",
   "algorithm": "Algoritmo",

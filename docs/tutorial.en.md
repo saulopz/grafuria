@@ -101,7 +101,7 @@ When the algorithm ends, the status box shows **✓ Solved** or **✗ Not solved
 
 - **Steps**: how many steps (`app:step()`) the algorithm took. Unlike time, it does not depend on the computer or the speed: use it to compare runs.
 - **Time**: the time the algorithm reported. In the interface it includes drawing and pauses, so it is only a hint: to measure, use headless mode.
-- **Black edges**: a check of the black edges, as **Check** does. If the algorithm says it solved the problem and the check disagrees, there is a bug in the algorithm. Note that it speaks about the **drawing**, not the graph: "the black edges are not a Hamiltonian cycle" does not mean the graph has none. A heuristic such as Nemertea, when it fails, can only say "not found". Stating that a graph has **no** Hamiltonian cycle takes a proof: an exhaustive search, like `hamilton-brute`, or an argument about the structure of the graph.
+- **Black edges**: a check of the black edges, as **Check** does. It only shows for algorithms that ask for it (see "The description and the check", in section 5). If the algorithm says it solved the problem and the check disagrees, there is a bug in the algorithm. Note that it speaks about the **drawing**, not the graph: "the black edges are not a Hamiltonian cycle" does not mean the graph has none. A heuristic such as Nemertea, when it fails, can only say "not found". Stating that a graph has **no** Hamiltonian cycle takes a proof: an exhaustive search, like `hamilton-brute`, or an argument about the structure of the graph.
 - **Seed**: the random seed of this run.
 - **Copy headless command**: copies the command that repeats **exactly** this run in a terminal (in the Grafuria folder). Useful, for example, to keep and study a case where the algorithm failed. If the graph has unsaved changes, save it first so the command holds.
 
@@ -203,7 +203,8 @@ In the `algorithms/` folder. Each algorithm is **a folder**, and the folder name
 The algorithm of this tutorial is ready in `algorithms/walk/`:
 
 - `main.lua`: the code, where the algorithm starts;
-- `params.json`: the **parameters**.
+- `params.json`: the **parameters**;
+- `algorithm.json`: the algorithm's **description** and what to check at the end (see below).
 
 To create your own, make a new folder inside `algorithms/` with a `main.lua`. It shows in the list as soon as you reload the page. Bigger algorithms can have other `.lua` files in the same folder and load them with `require "name"` (see Nemertea: `algorithms/nemertea/`).
 
@@ -347,6 +348,22 @@ What you change there **does not touch the file**: a `•` next to the name mark
 - **Save as default**: writes the current values to `params.json` (keeping the order and the limits).
 
 Choosing another algorithm also drops the changes that were not saved.
+
+### The description and the check
+
+The file `algorithm.json` is **about** the algorithm (`params.json` is about its parameters). The walk's is:
+
+```json
+{
+    "description": "The greedy walk of the Grafuria tutorial: ...",
+    "check": "hamiltonian"
+}
+```
+
+- `description` shows in the **ⓘ** button beside the algorithm list. Write there what the algorithm does and, if it applies, how to cite it.
+- `"check": "hamiltonian"` asks the summary, at the end of each run, to check whether the black edges form a Hamiltonian cycle or path. Leave it out if your algorithm is not about that: Dijkstra, for instance, does not ask, since a shortest path is not a cycle.
+
+Both are optional. A field with a wrong name (such as `"descripton"`) is refused, with a message when you choose the algorithm, so the mistake does not go unnoticed.
 
 ---
 

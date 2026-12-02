@@ -139,9 +139,9 @@ button:disabled { opacity: .45; cursor: default; }
 #tutorial-link { font-size: 14px; color: var(--ink); margin-top: 6px; }
 
 /* Description of the graph: the button is filled when there is text. */
-.row #graph-select { flex: 1; min-width: 0; }
-#describe { flex: none; padding: 3px 9px; font-size: 16px; line-height: 1.2; }
-#describe.has-text { background: var(--ink); color: #fff; border-color: var(--ink); }
+.row #graph-select, .row #algorithm-select { flex: 1; min-width: 0; }
+.describe { flex: none; padding: 3px 9px; font-size: 16px; line-height: 1.2; }
+.describe.has-text { background: var(--ink); color: #fff; border-color: var(--ink); }
 #description-dialog { width: min(560px, 90vw); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
 #description-dialog::backdrop { background: rgba(0, 0, 0, .35); }
 #description-dialog h3 { margin: 0 0 10px; font-size: 15px; }

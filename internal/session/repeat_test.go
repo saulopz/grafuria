@@ -27,6 +27,7 @@ func nemerteaCopy(t *testing.T) string {
 		t.Fatal(err)
 	}
 	files, _ := filepath.Glob(filepath.Join("..", "..", "algorithms", "nemertea", "*.lua"))
+	files = append(files, filepath.Join("..", "..", "algorithms", "nemertea", "algorithm.json"))
 	for _, f := range files {
 		data, _ := os.ReadFile(f)
 		_ = os.WriteFile(filepath.Join(dir, filepath.Base(f)), data, 0o644)
@@ -140,5 +141,20 @@ func TestHeadlessCommandQuotes(t *testing.T) {
 	want := `grafuria --headless 'graph=graphs/my graph.json' algorithm=algorithms/walk runs=1 seed=42 cycle=true 'label=it'"'"'s' rate=0.25 start=3`
 	if got != want {
 		t.Fatalf("\n got %s\nwant %s", got, want)
+	}
+}
+
+// The check of the black edges is only for algorithms that ask for it in
+// algorithm.json; the algorithm message carries the description.
+func TestCheckOnlyWhenTheAlgorithmAsks(t *testing.T) {
+	s := New(filepath.Join("..", "..", "graphs"), filepath.Join("..", "..", "algorithms"))
+	defer s.Close()
+	s.Handle(Message{"cmd": "load_graph", "name": "dijkstra-clrs.json"})
+	m := s.Handle(Message{"cmd": "load_algorithm", "name": "dijkstra"})
+	if m[0]["type"] != "algorithm" || m[0]["description"] == "" || m[0]["check"] != "" {
+		t.Fatalf("algorithm message: %v", m[0])
+	}
+	if done := runToEnd(t, s); done["check"] != nil {
+		t.Fatalf("dijkstra did not ask for a check: %v", done["check"])
 	}
 }

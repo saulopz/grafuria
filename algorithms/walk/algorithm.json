@@ -1,0 +1,4 @@
+{
+    "description": "The greedy walk of the Grafuria tutorial: from start, it keeps moving to a neighbour not visited yet. If it visits every vertex, it found a Hamiltonian path.",
+    "check": "hamiltonian"
+}
