@@ -1,0 +1,548 @@
+{
+    "description": "Cities of Santa Catarina (Brazil), placed by their latitude and longitude, linked by main roads (BR-101, BR-282, BR-470, BR-116, BR-280 and some state roads), roughly. Weights are straight-line distances in km between the towns, not road distances: for testing, not for travel. Coordinates: IBGE, via github.com/kelvins/municipios-brasileiros.",
+    "bidirectional": true,
+    "vertex": [
+        {
+            "name": "Florianópolis",
+            "id": 1,
+            "x": 1075,
+            "y": 400
+        },
+        {
+            "name": "São José",
+            "id": 2,
+            "x": 1057,
+            "y": 404
+        },
+        {
+            "name": "Palhoça",
+            "id": 3,
+            "x": 1050,
+            "y": 412
+        },
+        {
+            "name": "Biguaçu",
+            "id": 4,
+            "x": 1053,
+            "y": 377
+        },
+        {
+            "name": "Tijucas",
+            "id": 5,
+            "x": 1058,
+            "y": 317
+        },
+        {
+            "name": "Itapema",
+            "id": 6,
+            "x": 1061,
+            "y": 283
+        },
+        {
+            "name": "Balneário Camboriú",
+            "id": 7,
+            "x": 1058,
+            "y": 262
+        },
+        {
+            "name": "Itajaí",
+            "id": 8,
+            "x": 1050,
+            "y": 243
+        },
+        {
+            "name": "Brusque",
+            "id": 9,
+            "x": 1001,
+            "y": 286
+        },
+        {
+            "name": "Gaspar",
+            "id": 10,
+            "x": 993,
+            "y": 248
+        },
+        {
+            "name": "Blumenau",
+            "id": 11,
+            "x": 968,
+            "y": 244
+        },
+        {
+            "name": "Jaraguá do Sul",
+            "id": 12,
+            "x": 968,
+            "y": 145
+        },
+        {
+            "name": "Joinville",
+            "id": 13,
+            "x": 1014,
+            "y": 103
+        },
+        {
+            "name": "São Francisco do Sul",
+            "id": 14,
+            "x": 1058,
+            "y": 93
+        },
+        {
+            "name": "São Bento do Sul",
+            "id": 15,
+            "x": 905,
+            "y": 91
+        },
+        {
+            "name": "Mafra",
+            "id": 16,
+            "x": 818,
+            "y": 60
+        },
+        {
+            "name": "Canoinhas",
+            "id": 17,
+            "x": 698,
+            "y": 74
+        },
+        {
+            "name": "Rio do Sul",
+            "id": 18,
+            "x": 852,
+            "y": 313
+        },
+        {
+            "name": "Ituporanga",
+            "id": 19,
+            "x": 861,
+            "y": 358
+        },
+        {
+            "name": "Alfredo Wagner",
+            "id": 20,
+            "x": 916,
+            "y": 424
+        },
+        {
+            "name": "Bom Retiro",
+            "id": 21,
+            "x": 883,
+            "y": 447
+        },
+        {
+            "name": "Lages",
+            "id": 22,
+            "x": 712,
+            "y": 451
+        },
+        {
+            "name": "São Joaquim",
+            "id": 23,
+            "x": 790,
+            "y": 560
+        },
+        {
+            "name": "Curitibanos",
+            "id": 24,
+            "x": 660,
+            "y": 328
+        },
+        {
+            "name": "Campos Novos",
+            "id": 25,
+            "x": 528,
+            "y": 355
+        },
+        {
+            "name": "Joaçaba",
+            "id": 26,
+            "x": 470,
+            "y": 303
+        },
+        {
+            "name": "Videira",
+            "id": 27,
+            "x": 543,
+            "y": 265
+        },
+        {
+            "name": "Caçador",
+            "id": 28,
+            "x": 572,
+            "y": 212
+        },
+        {
+            "name": "Concórdia",
+            "id": 29,
+            "x": 365,
+            "y": 317
+        },
+        {
+            "name": "Xanxerê",
+            "id": 30,
+            "x": 287,
+            "y": 235
+        },
+        {
+            "name": "Chapecó",
+            "id": 31,
+            "x": 244,
+            "y": 286
+        },
+        {
+            "name": "São Miguel do Oeste",
+            "id": 32,
+            "x": 60,
+            "y": 200
+        },
+        {
+            "name": "Garopaba",
+            "id": 33,
+            "x": 1061,
+            "y": 500
+        },
+        {
+            "name": "Imbituba",
+            "id": 34,
+            "x": 1051,
+            "y": 546
+        },
+        {
+            "name": "Laguna",
+            "id": 35,
+            "x": 1029,
+            "y": 605
+        },
+        {
+            "name": "Tubarão",
+            "id": 36,
+            "x": 980,
+            "y": 602
+        },
+        {
+            "name": "Criciúma",
+            "id": 37,
+            "x": 907,
+            "y": 648
+        },
+        {
+            "name": "Araranguá",
+            "id": 38,
+            "x": 882,
+            "y": 709
+        }
+    ],
+    "edge": [
+        {
+            "id": 1,
+            "a": 1,
+            "b": 2,
+            "weight": 9.0
+        },
+        {
+            "id": 2,
+            "a": 2,
+            "b": 3,
+            "weight": 4.8
+        },
+        {
+            "id": 3,
+            "a": 2,
+            "b": 4,
+            "weight": 13.3
+        },
+        {
+            "id": 4,
+            "a": 4,
+            "b": 5,
+            "weight": 29.1
+        },
+        {
+            "id": 5,
+            "a": 5,
+            "b": 6,
+            "weight": 16.7
+        },
+        {
+            "id": 6,
+            "a": 6,
+            "b": 7,
+            "weight": 10.6
+        },
+        {
+            "id": 7,
+            "a": 7,
+            "b": 8,
+            "weight": 9.8
+        },
+        {
+            "id": 8,
+            "a": 8,
+            "b": 13,
+            "weight": 69.6
+        },
+        {
+            "id": 9,
+            "a": 13,
+            "b": 14,
+            "weight": 22.0
+        },
+        {
+            "id": 10,
+            "a": 13,
+            "b": 12,
+            "weight": 29.9
+        },
+        {
+            "id": 11,
+            "a": 12,
+            "b": 15,
+            "weight": 40.6
+        },
+        {
+            "id": 12,
+            "a": 15,
+            "b": 16,
+            "weight": 45.0
+        },
+        {
+            "id": 13,
+            "a": 16,
+            "b": 17,
+            "weight": 58.9
+        },
+        {
+            "id": 14,
+            "a": 13,
+            "b": 15,
+            "weight": 53.6
+        },
+        {
+            "id": 15,
+            "a": 12,
+            "b": 11,
+            "weight": 47.9
+        },
+        {
+            "id": 16,
+            "a": 8,
+            "b": 10,
+            "weight": 28.2
+        },
+        {
+            "id": 17,
+            "a": 10,
+            "b": 11,
+            "weight": 11.8
+        },
+        {
+            "id": 18,
+            "a": 8,
+            "b": 9,
+            "weight": 31.6
+        },
+        {
+            "id": 19,
+            "a": 9,
+            "b": 10,
+            "weight": 18.7
+        },
+        {
+            "id": 20,
+            "a": 5,
+            "b": 9,
+            "weight": 31.5
+        },
+        {
+            "id": 21,
+            "a": 11,
+            "b": 18,
+            "weight": 65.7
+        },
+        {
+            "id": 22,
+            "a": 18,
+            "b": 24,
+            "weight": 93.1
+        },
+        {
+            "id": 23,
+            "a": 24,
+            "b": 25,
+            "weight": 65.1
+        },
+        {
+            "id": 24,
+            "a": 18,
+            "b": 19,
+            "weight": 22.1
+        },
+        {
+            "id": 25,
+            "a": 19,
+            "b": 20,
+            "weight": 41.8
+        },
+        {
+            "id": 26,
+            "a": 3,
+            "b": 20,
+            "weight": 65.0
+        },
+        {
+            "id": 27,
+            "a": 20,
+            "b": 21,
+            "weight": 19.2
+        },
+        {
+            "id": 28,
+            "a": 21,
+            "b": 22,
+            "weight": 82.5
+        },
+        {
+            "id": 29,
+            "a": 22,
+            "b": 23,
+            "weight": 64.5
+        },
+        {
+            "id": 30,
+            "a": 21,
+            "b": 23,
+            "weight": 70.7
+        },
+        {
+            "id": 31,
+            "a": 22,
+            "b": 24,
+            "weight": 64.4
+        },
+        {
+            "id": 32,
+            "a": 24,
+            "b": 16,
+            "weight": 150.7
+        },
+        {
+            "id": 33,
+            "a": 22,
+            "b": 25,
+            "weight": 100.1
+        },
+        {
+            "id": 34,
+            "a": 25,
+            "b": 26,
+            "weight": 37.8
+        },
+        {
+            "id": 35,
+            "a": 26,
+            "b": 30,
+            "weight": 94.4
+        },
+        {
+            "id": 36,
+            "a": 30,
+            "b": 32,
+            "weight": 111.7
+        },
+        {
+            "id": 37,
+            "a": 30,
+            "b": 31,
+            "weight": 32.7
+        },
+        {
+            "id": 38,
+            "a": 31,
+            "b": 32,
+            "weight": 98.7
+        },
+        {
+            "id": 39,
+            "a": 26,
+            "b": 27,
+            "weight": 39.7
+        },
+        {
+            "id": 40,
+            "a": 27,
+            "b": 28,
+            "weight": 29.5
+        },
+        {
+            "id": 41,
+            "a": 28,
+            "b": 17,
+            "weight": 90.6
+        },
+        {
+            "id": 42,
+            "a": 28,
+            "b": 24,
+            "weight": 70.7
+        },
+        {
+            "id": 43,
+            "a": 26,
+            "b": 29,
+            "weight": 51.4
+        },
+        {
+            "id": 44,
+            "a": 29,
+            "b": 31,
+            "weight": 60.1
+        },
+        {
+            "id": 45,
+            "a": 3,
+            "b": 33,
+            "weight": 42.8
+        },
+        {
+            "id": 46,
+            "a": 33,
+            "b": 34,
+            "weight": 22.8
+        },
+        {
+            "id": 47,
+            "a": 34,
+            "b": 35,
+            "weight": 30.5
+        },
+        {
+            "id": 48,
+            "a": 35,
+            "b": 36,
+            "weight": 23.2
+        },
+        {
+            "id": 49,
+            "a": 36,
+            "b": 37,
+            "weight": 41.5
+        },
+        {
+            "id": 50,
+            "a": 36,
+            "b": 38,
+            "weight": 69.5
+        },
+        {
+            "id": 51,
+            "a": 37,
+            "b": 38,
+            "weight": 31.5
+        },
+        {
+            "id": 52,
+            "a": 23,
+            "b": 36,
+            "weight": 93.3
+        }
+    ]
+}

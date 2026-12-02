@@ -217,7 +217,7 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 
 ## Examples
 
-* `algorithms/`: `bfs`, `dfs`, `path`, a brute force Hamiltonian cycle search (`hamilton-brute`), the Nemertea algorithm (`nemertea`) and the tutorial walk (`walk`).
+* `algorithms/`: `bfs`, `dfs`, `path`, Dijkstra's shortest paths (`dijkstra`), a brute force Hamiltonian cycle search (`hamilton-brute`), the Nemertea algorithm (`nemertea`) and the tutorial walk (`walk`).
 * `graphs/`: test graphs, most of them classics. "Cycle" and "path" say whether the graph has a Hamiltonian cycle / path (checked by exhaustive search, except where a reference is given).
 
 | File | Vertices | Cycle | Path | Why it is here |
@@ -250,6 +250,16 @@ Errors point to the file and line (`walk/main.lua:12: ...`) and appear in the lo
 | `king-30x30`, `king-50x50` | 900, 2500 | yes¹ | yes¹ | king moves: large instances for timing |
 
 ¹ Known result, not checked here by exhaustive search. ² Found by Nemertea.
+
+Graphs with weights, for shortest paths (`dijkstra`); each file has a description (the **ⓘ** button):
+
+| File | Vertices | Directed | Why it is here |
+|---|---:|:---:|---|
+| `dijkstra-clrs` | 5 | yes | the example of Cormen et al., *Introduction to Algorithms*, Fig. 24.6: small enough to follow by hand |
+| `sc-cidades` | 38 | no | cities of Santa Catarina at their real positions, linked by main roads; weights are straight-line km |
+| `one-way-city-10x10` | 100 | yes | a made-up city of one-way streets: the search spreads like a wave, and the shortest way often goes around the block |
+
+`dijkstra` takes `begin` and `end` (vertex ids; `begin = -1` draws one, `end = -1` means every vertex). With an end, it stops there and leaves the path in black; without, it leaves the tree of shortest paths. Each vertex keeps its distance in the variable `distance`.
 
 ### Description of a graph
 

@@ -442,7 +442,7 @@ func TestListShowsOnlyAlgorithmFolders(t *testing.T) {
 	if got := List(root); !reflect.DeepEqual(got, []string{"a", "b"}) {
 		t.Fatalf("got %v", got)
 	}
-	if got := List("algorithms"); !reflect.DeepEqual(got, []string{"bfs", "dfs", "hamilton-brute", "nemertea", "path", "walk"}) {
+	if got := List("algorithms"); !reflect.DeepEqual(got, []string{"bfs", "dfs", "dijkstra", "hamilton-brute", "nemertea", "path", "walk"}) {
 		t.Fatalf("project algorithms: %v", got)
 	}
 }
